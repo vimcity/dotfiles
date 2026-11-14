@@ -3,7 +3,7 @@
 # ==================================================
 
 theme = "Catppuccin Frappe"
-# window-decoration = false
+window-decoration = false
 window-step-resize = true
 window-save-state = always
 mouse-hide-while-typing = true

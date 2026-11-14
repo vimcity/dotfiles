@@ -255,7 +255,7 @@ local launchers = {
 	{
 		name = "launch_popup_shell",
 		interactive_shell = true,
-		key = "ctrl+space>t",
+		key = "ctrl+p",
 		title = "open floating popup",
 		shell_command = 'exec "${SHELL:-/bin/zsh}" -l',
 		popup = true,
