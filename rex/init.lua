@@ -1,18 +1,9 @@
-rex.mode("resize", { exclusive = true })
-rex.bind("resize/enter", "client.mode.exit")
-rex.bind("resize/escape", "client.mode.exit")
 rex.bind("ctrl+space>ctrl+,", "client.settings")
 rex.bind("ctrl+space>,", "client.config.reload")
 rex.bind("alt+e", "client.sidebar.toggle")
 rex.bind("ctrl+space>q", "session.switch")
 rex.bind("ctrl+space>h", "session.collapse")
 rex.bind("ctrl+space>ctrl+h", "session.collapse_others")
-rex.bind("ctrl+f", "session.switch")
-rex.bind("ctrl+space>ctrl+z", "client.mode.enter", { name = "resize" })
-rex.bind("resize/left", "pane.resize", { direction = "left" })
-rex.bind("resize/down", "pane.resize", { direction = "down" })
-rex.bind("resize/up", "pane.resize", { direction = "up" })
-rex.bind("resize/right", "pane.resize", { direction = "right" })
 rex.bind("ctrl+space>c", "client.tab.new")
 rex.bind("alt+h", "session.previous")
 rex.bind("alt+l", "session.next")
@@ -34,7 +25,8 @@ rex.bind("alt+6", "client.tab.goto", { index = 6 })
 rex.bind("alt+7", "client.tab.goto", { index = 7 })
 rex.bind("alt+8", "client.tab.goto", { index = 8 })
 rex.bind("alt+9", "client.tab.goto", { index = 9 })
-rex.bind("ctrl+space>r", "client.tab.rename")
+rex.bind("cmd+r", "client.tab.rename")
+rex.bind("ctrl+space>r", "pane.rename")
 rex.bind("ctrl+space>w", "client.tab.close")
 rex.bind("ctrl+space>v", "split_shell_right")
 rex.bind("ctrl+space>s", "split_shell_down")
@@ -56,7 +48,6 @@ rex.action({
 	run = function() end,
 })
 rex.bind("shift+cmd+d", "ignore_split_shortcut")
-rex.bind("ctrl+space>z", "pane.zoom")
 rex.bind("ctrl+space>f", "pane.float")
 local function is_vim(ctx)
 	local process = rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id })
@@ -89,23 +80,10 @@ rex.action({
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
 	rex.bind("ctrl+" .. key, "smart_splits_focus", { key = "ctrl+" .. key, direction = direction })
 	-- rex.bind("ctrl+space>" .. key, "pane.focus", { direction = direction })
-	rex.bind("resize/" .. key, "pane.resize", { direction = direction })
 end
 
 rex.bind("ctrl+d", "smart_scroll", { key = "ctrl+d" })
 rex.bind("ctrl+u", "smart_scroll", { key = "ctrl+u" })
-
-rex.action({
-	name = "smart_splits_resize",
-	title = "Smart Splits: Resize Pane",
-	run = function(ctx, args)
-		if is_vim(ctx) then
-			rex.client.queue("pane.send_key", { key = args.key })
-		else
-			rex.client.queue("pane.resize", { direction = args.direction, amount = 3 })
-		end
-	end,
-})
 
 rex.action({
 	name = "smart_scroll",
@@ -198,6 +176,210 @@ rex.action({
 rex.bind("ctrl+space>shift+n", "split_nvim")
 rex.bind("cmd+d", "split_shell_right")
 
+-- Shared zoxide picker logic: returns selected directory or nil.
+local function pick_zoxide(ctx)
+	local result = rex.exec({ "/opt/homebrew/bin/zoxide", "query", "-l" })
+	if not result or not result.ok then
+		rex.log("warn", "zoxide_picker: zoxide query failed")
+		return nil
+	end
+
+	local lines = {}
+	for line in (result.stdout or ""):gmatch("[^\r\n]+") do
+		line = line:gsub("^%s+", ""):gsub("%s+$", "")
+		if #line > 0 then
+			table.insert(lines, line)
+		end
+	end
+
+	if #lines == 0 then
+		return nil
+	end
+
+	local selected = rex.ui.pick({
+		title = "zoxide",
+		placeholder = "Filter",
+		items = lines,
+	})
+
+	return selected -- nil if cancelled
+end
+
+-- Zoxide: open in a floating pane.
+rex.action({
+	name = "zoxide_picker_floating",
+	title = "Zoxide: Pick Directory → Floating Pane",
+	run = function(ctx)
+		local selected = pick_zoxide(ctx)
+		if not selected then
+			return nil
+		end
+
+		local layout = rex.layout.block({
+			flavor = terminal .. ".shell",
+			options = {
+				shell = "none",
+				login = false,
+				command = { "/bin/zsh", "-il" },
+				cwd = selected,
+			},
+		})
+
+		return checked(rex.session.new_layer({
+			session_id = ctx.session_id,
+			bounds = { 0.125, 0.1, 0.75, 0.8 },
+			layout = layout,
+			focus = true,
+		}))
+	end,
+})
+rex.bind("ctrl+f", "zoxide_picker_floating")
+
+local function git_worktrees(cwd)
+	local result, err = rex.exec({ "git", "-C", cwd, "worktree", "list", "--porcelain" })
+	if not result or not result.ok then
+		return nil, err
+	end
+
+	local worktrees = {}
+	local current
+	local function add_worktree()
+		if current then
+			table.insert(worktrees, current)
+		end
+	end
+
+	for line in (result.stdout or ""):gmatch("[^\r\n]+") do
+		local path = line:match("^worktree (.+)$")
+		if path then
+			add_worktree()
+			current = { path = path }
+		else
+			current.branch = line:match("^branch (.+)$") or current.branch
+			current.head = line:match("^HEAD (.+)$") or current.head
+		end
+	end
+	add_worktree()
+	return worktrees
+end
+
+local function open_worktree_tab(ctx, path, name)
+	return checked(rex.session.new_window({
+		session_id = ctx.session_id,
+		window_label = "Worktree: " .. name,
+		layout = rex.layout.block({
+			flavor = terminal .. ".shell",
+			options = {
+				shell = "none",
+				login = false,
+				command = { "/bin/zsh", "-il" },
+				cwd = path,
+			},
+		}),
+		focus = true,
+	}))
+end
+
+rex.action({
+	name = "open_git_worktree",
+	title = "Git: Worktrees…",
+	run = function(ctx)
+		local cwd = pane_cwd(ctx)
+		if not cwd then
+			return nil
+		end
+
+		local worktrees, err = git_worktrees(cwd)
+		if not worktrees then
+			rex.log("warn", "git worktree list failed: " .. tostring(err))
+			return nil
+		end
+
+		local items = {
+			{
+				id = "create-current",
+				title = "Create from current checkout…",
+				subtitle = "Base on this branch or commit",
+				icon = "plus",
+			},
+			{
+				id = "create-default",
+				title = "Create from default branch…",
+				subtitle = "Base on the repo default branch",
+				icon = "plus",
+			},
+		}
+		local by_id = {}
+		for index, worktree in ipairs(worktrees) do
+			local id = "worktree-" .. index
+			local name = worktree.branch and worktree.branch:gsub("^refs/heads/", "")
+				or "detached " .. (worktree.head or "unknown"):sub(1, 10)
+			table.insert(items, { id = id, title = name, subtitle = worktree.path, icon = "branch" })
+			by_id[id] = worktree
+		end
+
+		local selected = rex.ui.pick({
+			title = "Git Worktrees",
+			placeholder = "Open a worktree or create one",
+			items = items,
+		})
+		if not selected then
+			return nil
+		end
+
+		if selected == "create-current" or selected == "create-default" then
+			local branch, why = rex.ui.input({
+				title = "New worktree branch",
+				placeholder = "feature/…",
+				confirm = "Create and open",
+			})
+			if not branch or branch == "" then
+				return nil
+			end
+
+			local base = selected == "create-current" and "@" or "^"
+			local created, create_err = rex.exec({
+				"/opt/homebrew/bin/wt",
+				"-C",
+				cwd,
+				"switch",
+				"--create",
+				branch,
+				"--base",
+				base,
+				"--no-cd",
+				"--format",
+				"json",
+			})
+			if not created or not created.ok then
+				rex.log("warn", "Worktrunk could not create worktree: " .. tostring(create_err or why))
+				return nil
+			end
+
+			local updated, list_err = git_worktrees(cwd)
+			if not updated then
+				rex.log("warn", "Could not find the new worktree: " .. tostring(list_err))
+				return nil
+			end
+			for _, worktree in ipairs(updated) do
+				if worktree.branch == "refs/heads/" .. branch then
+					return open_worktree_tab(ctx, worktree.path, branch)
+				end
+			end
+			rex.log("warn", "Worktrunk created the branch but its worktree was not listed: " .. branch)
+			return nil
+		end
+
+		local selected_worktree = by_id[selected]
+		if selected_worktree then
+			local name = selected_worktree.branch and selected_worktree.branch:gsub("^refs/heads/", "")
+				or "detached " .. (selected_worktree.head or "unknown"):sub(1, 10)
+			return open_worktree_tab(ctx, selected_worktree.path, name)
+		end
+	end,
+})
+rex.bind("ctrl+space>g", "open_git_worktree")
+
 local function launch(ctx, item)
 	local cwd = pane_cwd(ctx)
 	local home = os.getenv("HOME")
@@ -267,10 +449,9 @@ local launchers = {
 		key = "ctrl+space>ctrl+n",
 		title = "open Neovim in a Projects tab",
 		shell_command = 'cd "${PROJECTS_DIR:-$HOME/Projects}" && exec nvim',
-        popup = true,
+		popup = true,
 		width = 1,
 		height = 1,
-
 	},
 	{
 		name = "launch_splunk",
@@ -290,7 +471,6 @@ local launchers = {
 		width = 0.85,
 		height = 0.8,
 	},
-    -- TODO: replace this 
 	{
 		name = "launch_popup_prs",
 		key = "ctrl+space>shift+m",
@@ -311,8 +491,8 @@ local launchers = {
 	},
 	{
 		name = "launch_org_task",
-		key = "ctrl+space>ctrl+a",
-		title = "open or create an org todo",
+		key = "cmd+shift+o",
+		title = "org todo",
 		shell_command = "exec $HOME/dotfiles/bin/quick-org-task.sh",
 		popup = true,
 		width = 0.55,
@@ -348,8 +528,8 @@ local launchers = {
 	},
 	{
 		name = "launch_agenda",
-		key = "ctrl+space>ctrl+o",
-		title = "open today's org agenda",
+		key = "cmd+o",
+		title = "org agenda",
 		shell_command = "exec $HOME/dotfiles/bin/agenda-today.sh",
 		org_environment = true,
 		popup = true,
@@ -358,8 +538,8 @@ local launchers = {
 	},
 	{
 		name = "launch_org_plans",
-		key = "ctrl+space>shift+o",
-		title = "create new org plans",
+		key = "ctrl+space>ctrl+o",
+		title = "org plans",
 		shell_command = "exec $HOME/dotfiles/bin/org-plans.sh",
 		popup = true,
 		width = 0.85,
@@ -441,10 +621,15 @@ local rex_resume_bin = os.getenv("HOME") .. "/dotfiles/bin/rex-resume"
 
 -- Check if a process name looks like an interactive shell.
 local function is_shell(name)
-	if not name then return false end
-	return name:match("^zsh$") or name:match("^bash$") or
-		name:match("^fish$") or name:match("^sh$") or
-		name:match("^-zsh$") or name:match("^-bash$")
+	if not name then
+		return false
+	end
+	return name:match("^zsh$")
+		or name:match("^bash$")
+		or name:match("^fish$")
+		or name:match("^sh$")
+		or name:match("^-zsh$")
+		or name:match("^-bash$")
 end
 
 -- Check if a block's foreground process is a shell (not an agent).
@@ -453,9 +638,13 @@ local function is_shell_block(session_id, block_id)
 		session_id = session_id,
 		block_id = block_id,
 	})
-	if not process then return false end
+	if not process then
+		return false
+	end
 	local fg = process.foreground
-	if not fg then return false end
+	if not fg then
+		return false
+	end
 	return is_shell(fg.name)
 end
 
@@ -488,7 +677,9 @@ rex.action({
 		for _, window in ipairs(view.windows or {}) do
 			for _, block in ipairs(window.blocks or {}) do
 				local bid = block.block_id
-				if not bid then goto continue end
+				if not bid then
+					goto continue
+				end
 
 				-- Skip if foreground is not a shell (agent already running).
 				if not is_shell_block(ctx.session_id, bid) then
@@ -502,7 +693,9 @@ rex.action({
 				end
 
 				local cmd_line = res.stdout or ""
-				if cmd_line == "" then goto continue end
+				if cmd_line == "" then
+					goto continue
+				end
 
 				-- Type the resume command into the pane using write.
 				local ok, werr = rex.call("block.method", {

@@ -1,0 +1,58 @@
+#!/bin/sh
+set -eu
+
+label='org.dotfiles.org-notify'
+plist="$HOME/Library/LaunchAgents/$label.plist"
+org_path=${ORG_PATH:-$HOME/Documents/org}
+nvim_bin=${NVIM_BIN:-$(command -v nvim || true)}
+
+if [ -z "$nvim_bin" ]; then
+    echo "org-notify: nvim not found" >&2
+    exit 1
+fi
+
+case "${1:-run}" in
+    run)
+        exec "$nvim_bin" --headless "+lua require('config.org_notify').run()" +qa
+        ;;
+    test)
+        exec osascript -e 'display notification "Notifications are working" with title "Org schedule"'
+        ;;
+    install)
+        interval=${2:-60}
+        mkdir -p "$(dirname "$plist")"
+        cat >"$plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$(CDPATH= cd -- "$(dirname "$0")" && pwd)/org-notify</string>
+    <string>run</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>ORG_PATH</key><string>$org_path</string></dict>
+  <key>StartInterval</key><integer>$interval</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>$HOME/.local/state/org-notify.log</string>
+  <key>StandardErrorPath</key><string>$HOME/.local/state/org-notify.log</string>
+</dict>
+</plist>
+EOF
+        mkdir -p "$HOME/.local/state"
+        launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+        launchctl bootstrap "gui/$(id -u)" "$plist"
+        echo "Installed $plist (every ${interval}s)"
+        ;;
+    uninstall)
+        launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+        rm -f "$plist"
+        echo "Uninstalled $label"
+        ;;
+    *)
+        echo "Usage: org-notify [run|test|install [seconds]|uninstall]" >&2
+        exit 2
+        ;;
+esac

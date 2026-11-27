@@ -15,7 +15,7 @@ vim.opt.softtabstop = 4 -- Number of spaces that a <Tab> counts for while perfor
 vim.opt.smartindent = true -- Do smart autoindenting when starting a new line
 vim.opt.autoindent = true -- Copy indent from current line when starting a new line
 
-vim.g.autoformat = false
+vim.g.autoformat = true
 
 -- Class/symbol breadcrumbs in the statusline (trouble.nvim); prefer full file path instead.
 vim.g.trouble_lualine = false

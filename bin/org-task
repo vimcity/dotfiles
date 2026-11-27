@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Portable entry point; resolves correctly when installed as a symlink."""
+from pathlib import Path
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "workflow"))
+from org_task import main
+
+try:
+    sys.exit(main())
+except (ValueError, OSError, subprocess.CalledProcessError) as error:
+    print(f"org-task: {error}", file=sys.stderr)
+    sys.exit(1)
+except KeyboardInterrupt:
+    sys.exit(130)

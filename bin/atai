@@ -13,5 +13,5 @@ docker start atuin-ai-server 2>/dev/null || docker run -d \
   --name atuin-ai-server \
   --restart unless-stopped \
   -v "$config:/etc/atuin-ai/config.toml:ro" \
-  -p 127.0.0.1:8081:8081 \
+  -p 127.0.0.1:18081:8081 \
   ghcr.io/atuinsh/atuin-ai-server:latest

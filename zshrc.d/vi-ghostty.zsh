@@ -71,3 +71,17 @@ bindkey -M viins '^[^?' vi-backward-kill-word
 
 bindkey -M viins '^R' atuin-search
 bindkey -M vicmd 'A' undefined-key
+
+# Backspace deletes newlines in vi insert mode — lets you edit multiline pastes
+vi-backspace-newline() {
+    local pos=$CURSOR
+    if (( pos > 0 )) && [[ "${LBUFFER[pos]}" == $'\n' ]]; then
+        LBUFFER="${LBUFFER:0:$((pos-1))}${LBUFFER:$pos}"
+        CURSOR=$((pos - 1))
+    else
+        zle vi-backward-delete-char
+    fi
+}
+zle -N vi-backspace-newline
+bindkey -M viins '^?' vi-backspace-newline
+bindkey -M viins '^[^H' vi-backspace-newline

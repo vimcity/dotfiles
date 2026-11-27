@@ -1,0 +1,61 @@
+#!/bin/bash
+# Switch Catppuccin-based configuration between dark Frappe and light Latte.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+mode="${1:-}"
+case "$mode" in
+    dark|light) ;;
+    *) echo "Usage: $(basename "$0") {dark|light}" >&2; exit 2 ;;
+esac
+
+replace_in_file() {
+    local file="$1" dark="$2" light="$3"
+    [[ -f "$file" ]] || return 0
+    local from="$dark" to="$light"
+    [[ "$mode" == light ]] || { from="$light"; to="$dark"; }
+    if [[ "$file" == *.json ]]; then
+        python3 - "$file" "$from" "$to" <<'PY'
+import json
+import pathlib
+import sys
+path = pathlib.Path(sys.argv[1])
+content = json.loads(path.read_text())
+def replace(value):
+    if isinstance(value, str):
+        return value.replace(sys.argv[2], sys.argv[3])
+    if isinstance(value, list):
+        return [replace(item) for item in value]
+    if isinstance(value, dict):
+        return {key: replace(item) for key, item in value.items()}
+    return value
+path.write_text(json.dumps(replace(content), indent=2, ensure_ascii=False) + "\n")
+PY
+    else
+        sed "s/${from}/${to}/g" "$file" > "$file.tmp"
+        cat "$file.tmp" > "$file"
+        rm "$file.tmp"
+    fi
+}
+
+replace_in_file "$ROOT/ghostty/config" 'Catppuccin Frappe' 'Catppuccin Latte'
+replace_in_file "$ROOT/ghostty/config" 'foreground = "#b5bfe2"' 'foreground = "#b5bfe2"'
+replace_in_file "$ROOT/pi/settings.json" 'catppuccin-frappe' 'catppuccin-latte'
+replace_in_file "$ROOT/pi/themes/catppuccin-frappe.json" 'catppuccin-frappe' 'catppuccin-latte'
+replace_in_file "$ROOT/atuin/config.toml" 'catppuccin-frappe' 'catppuccin-latte'
+replace_in_file "$ROOT/atuin/themes/catppuccin-frappe.toml" 'catppuccin-frappe' 'catppuccin-latte'
+replace_in_file "$ROOT/nvim/lua/plugins/colorscheme.lua" 'frappe' 'latte'
+replace_in_file "$ROOT/nvim/lua/plugins/lualine.lua" 'frappe' 'latte'
+replace_in_file "$ROOT/nvim/lua/plugins/bufferline.lua" 'frappe' 'latte'
+replace_in_file "$ROOT/zshrc.d/helpers.zsh" 'Catppuccin Frappe' 'Catppuccin Latte'
+replace_in_file "$ROOT/prompt-themes.zsh" 'frappe' 'latte'
+replace_in_file "$ROOT/prompt-themes.zsh" 'Frappé' 'Latte'
+replace_in_file "$ROOT/btop/themes/catppuccin-frappe.theme" 'frappe' 'latte'
+replace_in_file "$ROOT/yazi/theme.toml" 'catppuccin-frappe' 'catppuccin-latte'
+replace_in_file "$ROOT/yazi/flavors/catppuccin-frappe.yazi/tmtheme.xml" 'frappe' 'latte'
+replace_in_file "$ROOT/lazygit-config.yml" 'Catppuccin Frappe' 'Catppuccin Latte'
+replace_in_file "$ROOT/lazygit-config.yml" '--dark' '--light'
+replace_in_file "$ROOT/lazygit-config.yml" '#264542' '#d3f0e5'
+replace_in_file "$ROOT/lazygit-config.yml" '#3b2234' '#f1d8e5'
+
+printf 'Switched dotfiles theme to %s. Restart/reload affected apps to apply changes.\n' "$mode"

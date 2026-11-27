@@ -26,13 +26,13 @@ return {
       }
 
       -- Get org path from environment variable
-      local org_path = vim.fn.expand(os.getenv("ORG_PATH") or "~/Documents")
+      local org_path = vim.fn.expand(os.getenv("ORG_PATH") or "~/Documents/org")
 
       -- Setup org capture templates
       local capture_templates = {
         t = {
           description = "Todo",
-          template = "* TODO %?\n  SCHEDULED: %^t",
+          template = "* TODO %?\n",
           target = org_path .. "/todos.org",
         },
         i = {
@@ -50,6 +50,7 @@ return {
         org_path .. "/*.org",
         org_path .. "/journal/**/*.org",
         org_path .. "/projects/**/*.org",
+        org_path .. "/plans/**/*.org",
       }
 
       -- Setup orgmode
@@ -70,22 +71,39 @@ return {
         -- Native agenda views cover the common triage paths before we add any
         -- custom picker code. Open <leader>oa and choose one of these views.
         org_agenda_custom_commands = {
-          o = {
-            description = "Open TODOs: exclude archived headlines",
+          m = {
+            description = "Needs me: waiting and ready for review",
             types = {
               {
                 type = "tags_todo",
-                match = "-ARCHIVE",
-                org_agenda_overriding_header = "Open TODOs",
-                org_agenda_sorting_strategy = { "priority-down", "todo-state-up", "category-keep" },
+                match = 'TODO="WAIT"-ARCHIVE',
+                org_agenda_overriding_header = "Waiting for a decision / external event",
+              },
+              {
+                type = "tags_todo",
+                match = 'TODO="REVIEW"-ARCHIVE',
+                org_agenda_overriding_header = "Ready for review",
+              },
+            },
+          },
+          o = {
+            description = "todos.org",
+            types = {
+              {
+                type = "tags_todo",
+                match = 'TODO="TODO"+work-ARCHIVE',
+                org_agenda_overriding_header = "Open TODOs in todos.org",
+                -- org_agenda_sorting_strategy = { "priority-down", "todo-state-up", "category-keep" },
               },
             },
           },
         },
-        org_todo_keywords = { "PROGRESS", "TODO", "|", "DONE" },
+        org_todo_keywords = { "TODO(t)", "PROGRESS(p)", "WAIT(w)", "REVIEW(r)", "|", "DONE(d)" },
         org_todo_keyword_faces = {
           TODO = ":foreground " .. colors.red .. ":weight bold",
           PROGRESS = ":foreground " .. colors.yellow .. ":weight bold",
+          WAIT = ":foreground " .. colors.mauve .. ":weight bold",
+          REVIEW = ":foreground " .. colors.teal .. ":weight bold",
           DONE = ":foreground " .. colors.green .. ":weight bold",
         },
         org_capture_templates = capture_templates,
@@ -105,6 +123,8 @@ return {
         org_log_done = true,
         org_log_done_repeat_create_time = true,
       })
+
+      require("config.org_tasks").setup()
 
       vim.api.nvim_create_user_command("OrgNotify", function()
         require("config.org_notify").run()

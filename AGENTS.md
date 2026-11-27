@@ -6,12 +6,12 @@ Guidance for coding agents working in this dotfiles repository.
 
 | Layer | Tool | Notes |
 | ------- | ------ | ------- |
-| Multiplexer | **Herdr** | Primary terminal workflow; `herdr/`, `zshrc.d/herdr.zsh` |
+| Multiplexer | **Rex** | Primary terminal workflow; `rex/`, `bin/rex-resume` |
 | Coding agent | **Pi** | Primary agent; config in `pi/`, skills, `SYSTEM.md` |
 | IDE agent | **Cursor Agent** | When user works in Cursor |
 | Optional CLI | **Codex** | `zshrc.d/codex.zsh`; secondary to Pi |
 
-Herdr + Pi workflow is documented in **README.md** (session restore and delegation). Do not reintroduce custom orchestrators, session indexes, or compression middleware.
+Rex + Pi workflow is documented in **README.md** and **workflow/README.md**. `bin/org-task` is narrow Org/session glue with Pi, Codex and Claude adapters; Org owns intent/status, native harnesses own transcripts, and Rex owns terminals. Do not add a competing transcript store, general-purpose orchestration service, or compression middleware.
 
 ## Local LLM (OMLX)
 
@@ -20,7 +20,7 @@ Herdr + Pi workflow is documented in **README.md** (session restore and delegati
 ## Repository Overview
 
 This repo is a personal macOS dotfiles setup, not a compiled application.
-Most changes are configuration edits, shell functions, Herdr scripts, or Neovim plugin specs.
+Most changes are configuration edits, shell functions, Rex scripts, or Neovim plugin specs.
 
 Primary areas:
 
@@ -29,14 +29,14 @@ Primary areas:
 - `nvim/` - LazyVim-based Neovim config in Lua
 - `pi/` - Pi agent extensions, skills, themes, SYSTEM.md
 - `bin/note` - durable bullets → `~/Documents/org/notes.md`
-- `herdr/` - Herdr config (`resume_agents_on_restore = true`); **primary multiplexer**
+- `rex/` - primary multiplexer configuration; `herdr/` remains optional legacy/reference config
+- `workflow/`, `bin/org-task` - portable Org task/session core; focused tests in `tests/test_org_task.py`
 - `ghostty/`, `atuin/`, `fastfetch/`, `yazi/`, `qutebrowser/` - tool-specific config
 - `opencode/themes/` - OpenCode TUI theme only
 
 ## Build, Lint, and Test Commands
 
-There is no repo-wide build pipeline, unit test suite, or CI command.
-Validation is file-type specific.
+There is no repo-wide build pipeline or CI command. Focused tests live under `tests/`; validation otherwise is file-type specific.
 
 ### Core Validation
 
@@ -47,6 +47,7 @@ Run from repo root:
 bash -n install.sh                  # validate install script syntax
 zsh -n zshrc                        # validate zsh config syntax
 bash -n bin/note                    # shell script syntax
+python3 -m unittest discover -s tests -p 'test_*.py'
 python3 -m py_compile qutebrowser/config.py
 nvim -c "checkhealth"              # manual Neovim health check
 ```
@@ -66,8 +67,7 @@ zsh -n zshrc
 python3 -m py_compile qutebrowser/config.py
 ```
 
-There is no repo-level "single test" command because this repository has no automated test suite.
-For this repo, "single test" usually means validating the one file or subsystem you changed.
+For changes to the Org task workflow or Rex resume helper, run the focused Python suite above. Other changes should use the smallest relevant file or subsystem check.
 
 ### Formatter / Linter Tools In Use
 

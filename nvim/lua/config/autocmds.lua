@@ -55,23 +55,11 @@ vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
   end,
 })
 
--- Auto-format Java files on save using jdtls (LSP)
--- Toggle with :JavaFormatToggle
-vim.g.java_autoformat = false
-
-vim.api.nvim_create_autocmd("BufWritePre", {
-  pattern = "*.java",
-  callback = function()
-    if vim.g.java_autoformat then
-      vim.lsp.buf.format({ async = false })
-    end
-  end,
+-- Disable autoformat for TypeScript, JavaScript, and Java (handled by LSP/IDE)
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "typescript", "javascript", "typescriptreact", "javascriptreact", "java" },
+  callback = function() vim.b.autoformat = false end,
 })
-
-vim.api.nvim_create_user_command("JavaFormatToggle", function()
-  vim.g.java_autoformat = not vim.g.java_autoformat
-  vim.notify("Java autoformat: " .. (vim.g.java_autoformat and "ON" or "OFF"))
-end, { desc = "Toggle Java format on save" })
 
 -- Ghostty config filetype detection
 vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {

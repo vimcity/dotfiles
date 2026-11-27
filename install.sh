@@ -100,14 +100,14 @@ install_omz_plugin "zsh-users/zsh-completions" "$ZSH_CUSTOM/plugins/zsh-completi
 install_omz_plugin "zsh-users/zsh-syntax-highlighting" "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
 install_omz_plugin "jeffreytse/zsh-vi-mode" "$ZSH_CUSTOM/plugins/zsh-vi-mode"
 
-# TPM removed (Herdr-only workflow)
+# TPM is not used by the Rex workflow
 
 # ============================================================================
 # OS-specific package installation
 # ============================================================================
 if [ "$IS_MAC" -eq 1 ]; then
 	echo "󰌶 Installing macOS tools via Homebrew..."
-	for formula in lazygit lazydocker git-delta yt-dlp fzf jq chafa ripgrep fd atuin aria2; do
+	for formula in lazygit lazydocker worktrunk git-delta yt-dlp fzf jq chafa ripgrep fd atuin aria2; do
 		if brew list "$formula" &>/dev/null; then
 			echo "󰄵 $formula already installed"
 		else
@@ -248,7 +248,7 @@ link_dotfile "$DOTFILES_DIR/zshrc" "$HOME_DIR/.zshrc"
 link_dotfile "$DOTFILES_DIR/rex/init.lua" "$HOME_DIR/.config/rex/init.lua"
 link_dotfile "$DOTFILES_DIR/rex/scripts/scrollback-nvim.sh" "$HOME_DIR/.config/rex/scripts/scrollback-nvim.sh"
 link_dotfile "$DOTFILES_DIR/vimrc" "$HOME_DIR/.vimrc"
-# tmux symlinks removed (Herdr-only workflow)
+# tmux symlinks are not used by the Rex workflow
 link_dotfile "$DOTFILES_DIR/lazygit-config.yml" "$HOME_DIR/.config/lazygit/config.yml"
 link_dotfile "$DOTFILES_DIR/fdignore" "$HOME_DIR/.fdignore"
 link_dotfile "$DOTFILES_DIR/bin" "$HOME_DIR/.local/scripts"
@@ -399,10 +399,10 @@ echo "󰸞 Dotfiles installed successfully!"
 echo ""
 if [ "$IS_MAC" -eq 1 ]; then
 	echo "󱀭 Optional: Create ~/.zshrc.local for machine-specific configs."
-	echo "󰜎 Primary workflow: Herdr + Pi (see README.md)."
+	echo "󰜎 Primary workflow: Rex + Pi (see README.md)."
 else
 	echo "Next steps:"
-	echo "  1. Primary workflow: Herdr + Pi (see README.md)."
+	echo "  1. Primary workflow: Rex + Pi (see README.md)."
 	echo "  2. Open nvim and run :Lazy! sync"
 	echo "  3. Review $HOME_DIR/.zshrc.local for Linux-specific overrides."
 fi

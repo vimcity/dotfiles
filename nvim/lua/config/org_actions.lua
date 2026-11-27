@@ -6,7 +6,7 @@ end
 
 local function collect_headlines(headlines, result)
   for _, headline in ipairs(headlines) do
-    if headline.todo_value == "DONE" and not headline.is_archived then
+    if headline.todo_type == "DONE" and not headline.is_archived then
       -- A completed project headline represents its whole subtree. Do not also
       -- offer its completed children, or selecting both could split the tree.
       result[#result + 1] = headline
@@ -66,7 +66,7 @@ local function collect_inbox_headlines(headlines, items, tag_filter)
     for _, headline_tag in ipairs(headline.all_tags) do
       matches_tag = matches_tag or headline_tag:lower() == tag_filter
     end
-    if (headline.todo_value == "TODO" or headline.todo_value == "PROGRESS")
+    if headline.todo_type == "TODO"
         and not headline.is_archived
         and not headline.scheduled
         and not headline.deadline

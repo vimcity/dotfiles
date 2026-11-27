@@ -13,29 +13,11 @@ alias lz=lazygit
 alias lzz=lazygit
 alias lzd=lazydocker
 alias ghb='gh browse'
-# tmux-sessionizer removed (Herdr-only workflow)
 alias vimz="nvim ~/.zshrc"
 alias vimal="nvim $HOME/dotfiles/zshrc.d/helpers.zsh"
 alias cur='cursor-agent'
-# herdr() {
-#  local is_handoff_update=0
-#  local arg
-#  if [[ "$1" == "update" ]]; then
-#   for arg in "$@"; do
-#    [[ "$arg" == "--handoff" ]] && is_handoff_update=1
-#   done
-#  elif (( $# == 0 )); then
-#   _herdr_ensure_navigation_plugin || return
-#  fi
-#  command herdr "$@"
-#  local status=$?
-#  if (( status == 0 && is_handoff_update )); then
-#   _herdr_ensure_navigation_plugin || return
-#  fi
-#  return "$status"
-# }
 alias vim=nvim
-export EDITOR="${EDITOR:-$(command -v nvim)}"
+export EDITOR="${EDITOR:-/opt/homebrew/bin/nvim}"
 export VISUAL="${VISUAL:-$EDITOR}"
 alias view='nvim -R'
 alias nvclear="rm -rf ~/.cache/nvim ~/.local/share/nvim && echo '✓ Neovim caches cleared'"
@@ -57,6 +39,9 @@ alias vnvinit="python -m venv venv"
 alias vnva="source venv/bin/activate"
 alias python=python3
 eval "$(zoxide init zsh)"
+if command -v wt >/dev/null 2>&1; then
+    eval "$(wt config shell init zsh)"
+fi
 export FZF_DEFAULT_OPTS='--height 50% --layout=reverse --border --inline-info --color=fg:#c6d0f5,bg:#303446,fg+:#f2f2f2,bg+:#414559,hl:#8caaee,hl+:#ca9ee6,info:#a5adce,prompt:#ca9ee6,query:#c6d0f5,pointer:#f2d5cf,marker:#a6d189,spinner:#f4b8e4,header:#8caaee,border:#51576d,separator:#51576d,gutter:#303446,scrollbar:#51576d,preview-fg:#c6d0f5,preview-bg:#303446,disabled:#6c7086'
 export FZF_PREVIEW_WINDOW='right:50%'
 detect_file_type() {
@@ -199,7 +184,6 @@ export USE_BUILTIN_RIPGREP=0
 cheat() {
   curl "https://cheat.sh/$1"
 }
-# tmux status/trap removed (Herdr-only workflow)
 if [[ -f "$HOME/.zshrc.local" ]]; then
   source "$HOME/.zshrc.local"
 fi

@@ -23,7 +23,7 @@
 # timezone = "local"
 
 ## enable or disable automatic sync
-# auto_sync = true
+auto_sync = false
 
 ## enable or disable automatic update checks
 # update_check = true
@@ -268,7 +268,7 @@ debug = true
 
 [ai]
 enabled = true
-endpoint = "http://localhost:8081"
+endpoint = "http://localhost:18081"
 model = "local-omlx"
 ## The list of enabled filter modes, in order of priority.
 ## The "workspace" mode is skipped when not in a workspace or workspaces = false.
