@@ -1,0 +1,10 @@
+#+TODO: TODO(t) PROGRESS(p) WAIT(w) REVIEW(r) | DONE(d)
+
+* TODO Desired outcome
+** Outcome and acceptance
+- What should be true when this is ready for review?
+** Decisions and boundaries
+- Local execution by default; external writes require separate authorization.
+** Findings
+** Feedback / questions
+** Current checkpoint
