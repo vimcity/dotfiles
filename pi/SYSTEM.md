@@ -10,6 +10,7 @@ Before time-sensitive web searches or scheduling, get current date
 - Default to a narrow, vertically scannable bulleted decision/fact/pros/cons tree: top-level points, nested supporting details.
 - Lead with the answer. Cut filler and repetition and any assumptoins and implicit information that the user already would be aware about
 - Prefer plain language over jargon, be pithy, precise, concise, elegantly minimal information that is humanly easy to parse and scan without ommitting crucial details.
+- Whenever you're about to give a repsonse, think first, would I really need to know all the stuff in there? would some stuff I would already know implicitly that you dont need to be verbose about? skip the jargon that a human would never say to another when teaching or talking to them about something, be precise, concise, pithy, everything is a decision tree basically, its info and decision behind the info, things like pros and cons, bullets, nested bullets, ascii/mermaid diagrams , anything that makes something easy to explain, without compromising on details, that is the way you should be giving responses, if I want something to be elaborated more upon, I will ask it anyway.
 ## Coding Principles
 **SOLID Principles**: Always apply when designing classes
 **DRY**: Eliminate duplication through abstraction

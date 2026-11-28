@@ -8,8 +8,8 @@ require("config.pane_navigation").setup()
 -- Move lines up/down with Alt+Up/Down (K is keyword lookup)
 vim.keymap.set("n", "<M-Down>", ":m +<cr>==", { desc = "Move line down" })
 vim.keymap.set("n", "<M-Up>", ":m -2<cr>==", { desc = "Move line up" })
-vim.keymap.set("v", "<M-Up>", ":m '>+<cr>gv=gv", { desc = "Move selection down" })
-vim.keymap.set("v", "<M-Down>", ":m '<-2<cr>gv=gv", { desc = "Move selection up" })
+vim.keymap.set("v", "<M-Down>", ":m '>+<cr>gv=gv", { desc = "Move selection down" })
+vim.keymap.set("v", "<M-Up>", ":m '<-2<cr>gv=gv", { desc = "Move selection up" })
 
 -- Deletes → register "d" (paste with P), never system clipboard.
 -- Yanks in visual mode only go to + (OSC 52 over SSH); normal-mode y stays

@@ -86,4 +86,7 @@ alias gsp="git stash pop"
 alias boo='ghostty +boo'
 alias cc='claude --dangerously-skip-permissions'
 alias pir='pi --resume'
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
 # zprof

@@ -20,6 +20,11 @@
         "Break",
         "OS",
         "Host",
+        {
+            "type": "Command",
+            "key": "Serial",
+            "text": "ioreg -l | awk -F '\"' '/IOPlatformSerialNumber/ { print $4; exit }'"
+        },
         // "Kernel",
         "Uptime",
         "Packages",
