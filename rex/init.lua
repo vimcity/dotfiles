@@ -28,10 +28,10 @@ rex.bind("alt+9", "client.tab.goto", { index = 9 })
 rex.bind("cmd+r", "client.tab.rename")
 rex.bind("ctrl+space>r", "pane.rename")
 rex.bind("ctrl+space>w", "client.tab.close")
-rex.bind("ctrl+space>v", "split_shell_right")
-rex.bind("ctrl+space>s", "split_shell_down")
-rex.bind("cmd+s", "split_shell_down")
-rex.bind("ctrl+space>-", "split_shell_down")
+rex.bind("ctrl+space>v", "pane.split", { direction = "right" })
+rex.bind("ctrl+space>s", "pane.split", { direction = "down" })
+rex.bind("cmd+s", "pane.split", { direction = "down" })
+rex.bind("ctrl+space>-", "pane.split", { direction = "down" })
 rex.bind("ctrl+space>x", "pane.close")
 rex.bind("alt+z", "pane.zoom")
 rex.bind("ctrl+space>shift+h", "client.tab.move", { direction = "backward" })
@@ -122,35 +122,6 @@ local function pane_cwd(ctx)
 	return cwd
 end
 
--- Bypass slow macOS login descriptor cleanup; zsh still loads login profiles.
-for _, item in ipairs({
-	{ name = "split_shell_right", title = "Split shell right", direction = "horizontal" },
-	{ name = "split_shell_down", title = "Split shell down", direction = "vertical" },
-}) do
-	local split = item
-	rex.action({
-		name = split.name,
-		title = split.title,
-		run = function(ctx)
-			return checked(rex.session.new_split({
-				session_id = ctx.session_id,
-				anchor_id = ctx.block_id,
-				direction = split.direction,
-				side = "after",
-				focus = true,
-				layout = rex.layout.block({
-					flavor = terminal .. ".shell",
-					options = {
-						shell = "none",
-						login = false,
-						command = { "/bin/zsh", "-il" },
-						cwd = pane_cwd(ctx),
-					},
-				}),
-			}))
-		end,
-	})
-end
 rex.action({
 	name = "split_nvim",
 	title = "Split pane and open nvim",
@@ -174,7 +145,7 @@ rex.action({
 	end,
 })
 rex.bind("ctrl+space>shift+n", "split_nvim")
-rex.bind("cmd+d", "split_shell_right")
+rex.bind("cmd+d", "pane.split", { direction = "right" })
 
 -- Shared zoxide picker logic: returns selected directory or nil.
 local function pick_zoxide(ctx)
@@ -448,7 +419,7 @@ local launchers = {
 		name = "launch_projects_editor",
 		key = "ctrl+space>ctrl+n",
 		title = "open Neovim in a Projects tab",
-		shell_command = 'cd "${PROJECTS_DIR:-$HOME/Projects}" && exec nvim',
+		shell_command = "exec nvim",
 		popup = true,
 		width = 1,
 		height = 1,
@@ -517,6 +488,16 @@ local launchers = {
 		width = 0.75,
 		height = 0.75,
 	},
+	{
+		name = "launch_music",
+		key = "ctrl+space>ctrl+m",
+		title = "checkout whats playing",
+		shell_command = "$HOME/.cargo/bin/navidrome-tui attach",
+		popup = true,
+		width = 0.65,
+		height = 0.6,
+	},
+
 	{
 		name = "launch_stash",
 		key = "ctrl+space>ctrl+s",
