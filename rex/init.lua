@@ -453,12 +453,12 @@ local launchers = {
 	},
 	{
 		name = "launch_lazygit",
-		key = "ctrl+space>ctrl+g",
+		key = "cmd+g",
 		title = "open lazyzgit",
 		shell_command = "exec lazygit",
 		temporary = true,
-		width = 0.85,
-		height = 0.8,
+		width = 1.0,
+		height = 1.0,
 	},
 	{
 		name = "launch_org_task",
@@ -471,7 +471,7 @@ local launchers = {
 	},
 	{
 		name = "launch_confluence",
-		key = "ctrl+space>shift+c",
+		key = "ctrl+space>ctrl+c",
 		title = "open confluence docs",
 		shell_command = "exec fluence pick",
 		temporary = true,
@@ -537,12 +537,12 @@ local launchers = {
 	},
 	{
 		name = "launch_jira",
-		key = "ctrl+space>ctrl+j",
+		key = "cmd+j",
 		title = "open Jira TUI",
 		shell_command = 'cd "${JIRA_TUI_ROOT:-$HOME/Projects/jira-tui/bin}" && exec "${JIRA_TUI_BIN:-$HOME/.local/bin/jira-tui}"',
 		temporary = true,
-		width = 0.85,
-		height = 0.8,
+		width = 1.0,
+		height = 1.0,
 	},
 	{
 		name = "launch_btop",
