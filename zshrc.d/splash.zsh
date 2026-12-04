@@ -28,3 +28,4 @@ spi() {
   _splash_ready || { print -u2 "Qwen Splash did not become ready"; return 1; }
   command splash pi "$@"
 }
+alias pil='splash pi'
