@@ -499,6 +499,16 @@ local launchers = {
 	},
 
 	{
+		name = "launch_dict",
+		key = "ctrl+space>d",
+		title = "checkout dict glossary",
+		shell_command = "/opt/homebrew/bin/nvim ~/Documents/org/hex-personal-vocabulary.txt",
+		popup = true,
+		width = 0.65,
+		height = 0.6,
+	},
+
+	{
 		name = "launch_stash",
 		key = "ctrl+space>ctrl+s",
 		title = "checkout stash",
@@ -593,161 +603,3 @@ for _, item in ipairs(launchers) do
 	})
 	rex.bind(launcher.key, launcher.name)
 end
-
--- ============================================================================
--- Rex-resume actions: restore agent sessions after restart/reboot.
--- ============================================================================
-
-local rex_resume_bin = os.getenv("HOME") .. "/dotfiles/bin/rex-resume"
-
--- Check if a process name looks like an interactive shell.
-local function is_shell(name)
-	if not name then
-		return false
-	end
-	return name:match("^zsh$")
-		or name:match("^bash$")
-		or name:match("^fish$")
-		or name:match("^sh$")
-		or name:match("^-zsh$")
-		or name:match("^-bash$")
-end
-
--- Check if a block's foreground process is a shell (not an agent).
-local function is_shell_block(session_id, block_id)
-	local process = rex.block.call("com.superlogical.terminal", "process", {
-		session_id = session_id,
-		block_id = block_id,
-	})
-	if not process then
-		return false
-	end
-	local fg = process.foreground
-	if not fg then
-		return false
-	end
-	return is_shell(fg.name)
-end
-
--- Restore all panes from rex-resume records.
--- Skips panes whose foreground isn't a shell (already running an agent).
-rex.action({
-	name = "rex_resume_restore",
-	title = "Rex Resume: Restore All Agent Sessions",
-	run = function(ctx)
-		local result, err = rex.exec({ rex_resume_bin, "list" })
-		if not result or not result.ok then
-			rex.log("warn", "rex-resume list failed: " .. tostring(err))
-			return nil
-		end
-
-		local stdout = result.stdout or ""
-		if stdout == "" then
-			return { message = "No records found" }
-		end
-
-		-- Get current session view to find blocks.
-		local view, view_err = rex.session.view({ session_id = ctx.session_id })
-		if not view then
-			rex.log("warn", "rex.session.view failed: " .. tostring(view_err))
-			return nil
-		end
-
-		local restored = 0
-		-- Iterate over all blocks in the session.
-		for _, window in ipairs(view.windows or {}) do
-			for _, block in ipairs(window.blocks or {}) do
-				local bid = block.block_id
-				if not bid then
-					goto continue
-				end
-
-				-- Skip if foreground is not a shell (agent already running).
-				if not is_shell_block(ctx.session_id, bid) then
-					goto continue
-				end
-
-				-- Try to resume this pane.
-				local res, err2 = rex.exec({ rex_resume_bin, "resume", bid })
-				if not res or not res.ok then
-					goto continue
-				end
-
-				local cmd_line = res.stdout or ""
-				if cmd_line == "" then
-					goto continue
-				end
-
-				-- Type the resume command into the pane using write.
-				local ok, werr = rex.call("block.method", {
-					session_id = ctx.session_id,
-					block_id = bid,
-					method = "write",
-					args = { data = cmd_line .. "\n" },
-				})
-				if not ok then
-					rex.log("warn", "write failed for block " .. bid .. ": " .. tostring(werr))
-				else
-					restored = restored + 1
-				end
-
-				::continue::
-			end
-		end
-
-		return { message = "Restored " .. restored .. " pane(s)" }
-	end,
-})
-rex.bind("ctrl+space>shift+r", "rex_resume_restore")
-
--- Resume agent session in the current pane.
-rex.action({
-	name = "rex_resume_this_pane",
-	title = "Rex Resume: Resume in This Pane",
-	run = function(ctx)
-		local result, err = rex.exec({ rex_resume_bin, "resume", ctx.block_id })
-		if not result or not result.ok then
-			rex.log("warn", "rex-resume resume failed: " .. tostring(err))
-			return nil
-		end
-
-		local cmd_line = result.stdout or ""
-		if cmd_line == "" then
-			return { message = "No record found for this pane" }
-		end
-
-		-- Type the resume command into the current pane.
-		local ok, werr = rex.call("block.method", {
-			session_id = ctx.session_id,
-			block_id = ctx.block_id,
-			method = "write",
-			args = { data = cmd_line .. "\n" },
-		})
-		if not ok then
-			rex.log("warn", "write failed: " .. tostring(werr))
-		end
-
-		return { message = "Typed resume command for this pane" }
-	end,
-})
-rex.bind("ctrl+space>shift+s", "rex_resume_this_pane")
-
--- List all rex-resume records.
-rex.action({
-	name = "rex_resume_list",
-	title = "Rex Resume: List Records",
-	run = function(ctx)
-		local result, err = rex.exec({ rex_resume_bin, "list" })
-		if not result or not result.ok then
-			return { message = "No records found" }
-		end
-
-		local stdout = result.stdout or ""
-		if stdout == "" then
-			return { message = "No records found" }
-		end
-
-		return { message = stdout }
-	end,
-})
-rex.bind("ctrl+space>shift+l", "rex_resume_list")

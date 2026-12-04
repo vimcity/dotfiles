@@ -209,13 +209,13 @@ alias qt='qutebrowser >/dev/null 2>&1 &'
 alias qtr='~/.local/qute-scripts/qute-remote'           # remote control qutebrowser
 alias shellmaster="$HOME/dotfiles/shell-master/shell-master"
 alias ask='$HOME/dotfiles/bin/ask'
-export LLM_LOCAL_MODEL="${LLM_LOCAL_MODEL:-omlx-qwen}"
+export LLM_LOCAL_MODEL="${LLM_LOCAL_MODEL:-splash-qwen}"
 export LLM_REMOTE_MODEL="${LLM_REMOTE_MODEL:-gpt-4o-mini}"
 export LLM_DEFAULT_MODEL="${LLM_DEFAULT_MODEL:-openrouter/qwen/qwen3.5-35b-a3b}"
 export PATH="$BUN_INSTALL/bin:$PATH"
 alias aws-check="env | fzf +i --query 'AWS_'"
 export PI_TELEMETRY=0
-export PI_OFFLINE=0
+# PI_OFFLINE unset: pi treats ANY value (even "0") as offline, which broke `pi update --all`.
 export PI_SKIP_VERSION_CHECK=1
 alias org='nvim $HOME/Documents/org/todos.org'
 export ORG_PATH="$HOME/Documents/org"

@@ -76,12 +76,12 @@ source "$HOME/dotfiles/zshrc.d/git-aliases.zsh"
 source "$HOME/dotfiles/zshrc.d/session.zsh"
 source "$HOME/dotfiles/zshrc.d/omlx.zsh"
 source "$HOME/dotfiles/zshrc.d/helpers.zsh"
-source "$HOME/dotfiles/zshrc.d/rex-resume.zsh"
+source "$HOME/dotfiles/zshrc.d/splash.zsh"
 source "$HOME/dotfiles/zshrc.d/org.zsh"
-export OMLX_API_BASE="${OMLX_URL:-http://127.0.0.1:8000}/v1"
-export LLM_OPENAI_API_BASE="$OMLX_API_BASE"
-export LLM_OPENAI_API_KEY="${OMLX_API_KEY:-none}"
-export LLM_OPENAI_MODEL="${OMLX_MODEL:-Qwen3.6-35B-A3B-OptiQ-4bit}"
+export SPLASH_BASE_URL="${SPLASH_BASE_URL:-http://127.0.0.1:8001}"
+export LLM_OPENAI_API_BASE="$SPLASH_BASE_URL/v1"
+export LLM_OPENAI_API_KEY="${SPLASH_API_KEY:-none}"
+export LLM_OPENAI_MODEL=local-splash
 alias gsp="git stash pop"
 alias boo='ghostty +boo'
 alias cc='claude --dangerously-skip-permissions'

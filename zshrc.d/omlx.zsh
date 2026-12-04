@@ -4,7 +4,7 @@ export OMLX_MODEL_DIR="${OMLX_MODEL_DIR:-$OMLX_BASE_DIR/models}"
 # Run Harness against the local oMLX profile without changing the shell's
 # OpenAI credentials. A function keeps arguments working like a normal command.
 ness() {
-  OPENAI_API_KEY=local command harness --config "$HOME/.config/harness/omlx.toml" "$@"
+  OPENAI_API_KEY="$SPLASH_API_KEY" command harness --config "$HOME/.config/harness/omlx.toml" "$@"
 }
 
 _omlx_model_list() {

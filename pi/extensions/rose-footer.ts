@@ -63,18 +63,18 @@ export default function (pi: ExtensionAPI) {
           const context = ctx.getContextUsage();
           const contextText = formatContext(context?.tokens, context?.contextWindow, context?.percent);
           const sessionName = pi.getSessionName() ?? "";
-          const sessionId = ctx.sessionManager.getSessionId().slice(0, 8);
+          // const sessionId = ctx.sessionManager.getSessionId().slice(0, 8);
           const directory = ctx.cwd.split("/").filter(Boolean).pop() ?? "~";
           const branch = footerData.getGitBranch();
           const parts = [
             theme.fg("accent", "󰧑") + theme.fg("text", ` ${sessionName}`),
             theme.fg("thinkingText", `${modelLabel} ${thinkingLevel}`),
-            theme.fg("dim", `#${sessionId}`),
+            // theme.fg("dim", `#${sessionId}`),
             theme.fg("muted", `󰉋 ${directory}`),
             ...(branch ? [theme.fg("syntaxFunction", ` ${branch}`)] : []),
             theme.fg("muted", `󱦟 ${formatDuration(Date.now() - startedAt)}`),
-            theme.fg("thinkingText", `󰆉 ${contextText}`),
-            theme.fg("warning", `󰄨 ${formatCost(cost)}`),
+            theme.fg("thinkingText", `${contextText}`),
+            theme.fg("warning", `${formatCost(cost)}`),
             theme.fg("toolTitle", `↓ ${formatTokens(input)}`),
             theme.fg("success", `↑ ${formatTokens(output)}`),
           ];

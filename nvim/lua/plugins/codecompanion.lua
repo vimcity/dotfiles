@@ -37,18 +37,18 @@ return {
             })
           end,
           http = {
-            omlx = function()
+            splash = function()
               return require("codecompanion.adapters").extend("openai_compatible", {
                 env = {
-                  url = env("OMLX_CODECOMPANION_URL", env("OMLX_API_BASE", "http://127.0.0.1:8000")),
-                  chat_url = env("OMLX_CODECOMPANION_CHAT_URL", "/v1/chat/completions"),
-                  api_key = env("OMLX_CODECOMPANION_API_KEY_ENV", "OPENAI_API_KEY"),
+                  url = env("SPLASH_CODECOMPANION_URL", env("SPLASH_BASE_URL", "http://127.0.0.1:8001")),
+                  chat_url = env("SPLASH_CODECOMPANION_CHAT_URL", "/v1/chat/completions"),
+                  api_key = env("SPLASH_CODECOMPANION_API_KEY_ENV", "SPLASH_API_KEY"),
                 },
                 schema = {
                   model = {
                     default = env(
-                      "OMLX_CODECOMPANION_MODEL",
-                      env("OMLX_DEFAULT_MODEL", "Qwen3.6-35B-A3B-OptiQ-4bit")
+                      "SPLASH_CODECOMPANION_MODEL",
+                      "local-splash"
                     ),
                   },
                 },
@@ -57,9 +57,9 @@ return {
           },
         },
         interactions = {
-          chat = { adapter = env("USE_COPILOT", "omlx") },
-          inline = { adapter = env("USE_COPILOT", "omlx") },
-          cmd = { adapter = env("USE_COPILOT", "omlx") },
+          chat = { adapter = env("USE_COPILOT", "splash") },
+          inline = { adapter = env("USE_COPILOT", "splash") },
+          cmd = { adapter = env("USE_COPILOT", "splash") },
         },
         display = {
           chat = {

@@ -6,16 +6,16 @@ Guidance for coding agents working in this dotfiles repository.
 
 | Layer | Tool | Notes |
 | ------- | ------ | ------- |
-| Multiplexer | **Rex** | Primary terminal workflow; `rex/`, `bin/rex-resume` |
+| Multiplexer | **Rex** | Primary terminal workflow; `rex/` |
 | Coding agent | **Pi** | Primary agent; config in `pi/`, skills, `SYSTEM.md` |
 | IDE agent | **Cursor Agent** | When user works in Cursor |
 | Optional CLI | **Codex** | `zshrc.d/codex.zsh`; secondary to Pi |
 
 Rex + Pi workflow is documented in **README.md** and **workflow/README.md**. `bin/org-task` is narrow Org/session glue with Pi, Codex and Claude adapters; Org owns intent/status, native harnesses own transcripts, and Rex owns terminals. Do not add a competing transcript store, general-purpose orchestration service, or compression middleware.
 
-## Local LLM (OMLX)
+## Local LLM (Splash)
 
-**Setup:** Apple Silicon OMLX (mlx-community). Model dir: `~/.omlx/models/`.
+**Setup:** Splash on Apple Silicon, serving the installed Hugging Face GGUF model at `http://127.0.0.1:8001/v1`. Start/stop with `splash-start` / `splash-stop`; model files and drafts are cached by Hugging Face.
 
 ## Repository Overview
 
@@ -67,7 +67,7 @@ zsh -n zshrc
 python3 -m py_compile qutebrowser/config.py
 ```
 
-For changes to the Org task workflow or Rex resume helper, run the focused Python suite above. Other changes should use the smallest relevant file or subsystem check.
+For changes to the Org task workflow, run the focused Python suite above. Other changes should use the smallest relevant file or subsystem check.
 
 ### Formatter / Linter Tools In Use
 
