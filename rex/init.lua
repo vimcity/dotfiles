@@ -452,6 +452,15 @@ local launchers = {
 		height = 0.65,
 	},
 	{
+		name = "launch_pr_review",
+		key = "ctrl+space>shift+g",
+		title = "open gh review",
+		shell_command = "exec ~/.local/bin/gh-pr-dash",
+		temporary = true,
+		width = 1.0,
+		height = 1.0,
+	},
+	{
 		name = "launch_lazygit",
 		key = "cmd+g",
 		title = "open lazyzgit",
@@ -551,8 +560,8 @@ local launchers = {
 		title = "open Jira TUI",
 		shell_command = 'cd "${JIRA_TUI_ROOT:-$HOME/Projects/jira-tui/bin}" && exec "${JIRA_TUI_BIN:-$HOME/.local/bin/jira-tui}"',
 		temporary = true,
-		width = 1.0,
-		height = 1.0,
+		width = 0.8,
+		height = 0.8,
 	},
 	{
 		name = "launch_btop",

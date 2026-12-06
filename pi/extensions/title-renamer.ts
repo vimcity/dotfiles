@@ -11,10 +11,12 @@ async function getTitleModel(): Promise<string> {
         headers: process.env.SPLASH_API_KEY ? { Authorization: `Bearer ${process.env.SPLASH_API_KEY}` } : {},
         signal: AbortSignal.timeout(2000),
     });
-    if (!resp.ok) throw new Error(`Splash model lookup failed: HTTP ${resp.status}`);
+    if (!resp.ok)
+        throw new Error(`Splash model lookup failed: HTTP ${resp.status}`);
     const data = (await resp.json()) as { data?: Array<{ id: string }> };
     const model = data.data?.[0]?.id;
-    if (!model) throw new Error("Splash returned no available models");
+    if (!model)
+        throw new Error("Splash returned no available models");
     return model;
 }
 
@@ -24,9 +26,9 @@ async function generateTitle(text: string, model: string): Promise<string> {
         messages: [
             {
                 role: "system",
-                content: "Name this conversation in 3-6 words. Return ONLY the title, nothing else. Use lower case, no quotes. Be pithy, cool, edgy, specific, concise.",
+                content: "This is the first prompt of a conversation with an AI agent, in 3-6 words give a title for this session based on it. Return ONLY the title, nothing else. Use lower case, no quotes, no dashes. Be pithy, cool, specific, concise.",
             },
-            { role: "user", content: text.slice(0, 600) },
+            { role: "user", content: "This is the prompt: " + text.slice(0, 600) },
         ],
         max_tokens: 128,
         temperature: 0.2,

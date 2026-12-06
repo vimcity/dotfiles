@@ -115,14 +115,6 @@ vim.keymap.set("n", "<leader>fr", function()
   Snacks.picker.recent()
 end, { desc = "Recent Files" })
 
--- Read-only local assistant. File-changing work stays with coding agents.
-vim.keymap.set("n", "<leader>al", function()
-  require("config.local_assistant").ask()
-end, { desc = "Ask local assistant" })
-vim.keymap.set("x", "<leader>al", function()
-  require("config.local_assistant").ask_selection()
-end, { desc = "Ask local assistant about selection" })
-
 -- Picker-first workflow: fast file jumping (primary navigation)
 -- Use these for 90% of file navigation; avoid explorer for jumping
 local function buffer_dir()

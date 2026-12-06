@@ -330,10 +330,6 @@ if [ "$IS_MAC" -eq 1 ]; then
 	link_dotfile "$DOTFILES_DIR/qutebrowser/scripts/reading-list" "$QUTE_DATA_DIR/userscripts/reading-list"
 	chmod +x "$DOTFILES_DIR/qutebrowser/scripts/session-guard" 2>/dev/null || true
 
-	if command -v llm >/dev/null 2>&1; then
-		bash "$DOTFILES_DIR/llm/setup.sh"
-	fi
-
 	# Pi MCP config is intentionally machine-local; do not install a shared file.
 
 	# Install npm dependencies for any extension that needs them
@@ -382,8 +378,6 @@ fi
 unalias qt 2>/dev/null || true
 unalias qtr 2>/dev/null || true
 unalias shellmaster 2>/dev/null || true
-
-unset OMLX_BASE_DIR OMLX_MODEL_DIR OMLX_DEFAULT_MODEL
 
 EOF
 		chown "$USER_NAME:$USER_NAME" "$LOCAL_ZSHRC"

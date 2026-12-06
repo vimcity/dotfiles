@@ -24,7 +24,7 @@ Most changes are configuration edits, shell functions, Rex scripts, or Neovim pl
 
 Primary areas:
 
-- `zshrc` + `zshrc.d/` - shell environment split into modules (prompt, codex, omlx, herdr, helpers)
+- `zshrc` + `zshrc.d/` - shell environment split into modules (prompt, codex, splash, herdr, helpers)
 - `install.sh` - bootstrap script and symlink setup
 - `nvim/` - LazyVim-based Neovim config in Lua
 - `pi/` - Pi agent extensions, skills, themes, SYSTEM.md

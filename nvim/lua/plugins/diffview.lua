@@ -1,8 +1,12 @@
 -- Diffview for better git diff viewing
+--
+-- Builtin :DiffviewOpen <rev> already diffs the working tree against <rev>
+-- (e.g. :DiffviewOpen HEAD = uncommitted, :DiffviewOpen origin/main = vs branch).
+-- DiffviewMain is just a shortcut for the common origin/main comparison.
 return {
   {
     "sindrets/diffview.nvim",
-    cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewToggleFiles", "DiffviewFocusFiles", "DiffviewFileHistory" },
+    cmd = { "DiffviewOpen", "DiffviewMain", "DiffviewClose", "DiffviewToggleFiles", "DiffviewFocusFiles", "DiffviewFileHistory" },
     opts = {
       enhanced_diff_hl = true,
       use_icons = true,
@@ -11,9 +15,8 @@ return {
       require("diffview").setup(opts)
 
       vim.api.nvim_create_user_command("DiffviewMain", function()
-        -- --imply-local: right side (HEAD) uses working-tree files so you can edit as you review
-        vim.cmd("DiffviewOpen origin/main...HEAD --imply-local")
-      end, { desc = "Open diff against origin/main" })
+        vim.cmd("DiffviewOpen origin/main")
+      end, { desc = "Diff origin/main vs the local working tree" })
     end,
     keys = {
       { "<leader>gd", "<cmd>DiffviewOpen<cr>", desc = "Open Diffview" },

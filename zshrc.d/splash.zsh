@@ -13,11 +13,11 @@ _splash_serve() {
     --port "$SPLASH_PORT" --host 0.0.0.0 \
     --allowed-host host.docker.internal --api-key "$SPLASH_API_KEY" \
     --served-model-name local-splash --announce-served-name \
-    --no-webui --idle-release off --max-context 128K \
+    --no-webui --idle-release off --max-context 256K \
     </dev/null >/dev/null 2>&1 &!
 }
 
-spi() {
+sploosh() {
   if ! _splash_ready; then
     _splash_serve
     for attempt in {1..600}; do
@@ -27,5 +27,18 @@ spi() {
   fi
   _splash_ready || { print -u2 "Qwen Splash did not become ready"; return 1; }
   command splash pi "$@"
+}
+spl() {
+  if _splash_ready; then
+    print "splash already ready at $SPLASH_BASE_URL"
+    return 0
+  fi
+  _splash_serve
+  for attempt in {1..600}; do
+    _splash_ready && { print "splash ready at $SPLASH_BASE_URL"; return 0; }
+    sleep 1
+  done
+  print -u2 "Qwen Splash did not become ready"
+  return 1
 }
 alias pil='splash pi'
