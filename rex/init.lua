@@ -27,7 +27,7 @@ rex.bind("alt+8", "client.tab.goto", { index = 8 })
 rex.bind("alt+9", "client.tab.goto", { index = 9 })
 rex.bind("cmd+r", "client.tab.rename")
 rex.bind("ctrl+space>r", "pane.rename")
-rex.bind("ctrl+space>w", "client.tab.close")
+rex.bind("cmd+w", "client.tab.close")
 rex.bind("ctrl+space>v", "pane.split", { direction = "right" })
 rex.bind("ctrl+space>s", "pane.split", { direction = "down" })
 rex.bind("cmd+s", "pane.split", { direction = "down" })
@@ -204,7 +204,7 @@ rex.action({
 		}))
 	end,
 })
-rex.bind("ctrl+f", "zoxide_picker_floating")
+rex.bind("ctrl+space>ctrl+f", "zoxide_picker_floating")
 
 local function git_worktrees(cwd)
 	local result, err = rex.exec({ "git", "-C", cwd, "worktree", "list", "--porcelain" })
@@ -408,7 +408,7 @@ local launchers = {
 	{
 		name = "launch_popup_shell",
 		interactive_shell = true,
-		key = "ctrl+p",
+		key = "ctrl+space>ctrl+p",
 		title = "open floating popup",
 		shell_command = 'exec "${SHELL:-/bin/zsh}" -l',
 		popup = true,
@@ -483,16 +483,6 @@ local launchers = {
 		key = "ctrl+space>ctrl+c",
 		title = "open confluence docs",
 		shell_command = "exec fluence pick",
-		temporary = true,
-		width = 0.75,
-		height = 0.75,
-	},
-	{
-		name = "launch_directory_picker",
-		interactive_shell = true,
-		key = "ctrl+space>ctrl+f",
-		title = "pick a directory with g",
-		shell_command = 'cd "${PROJECTS_DIR:-$HOME/Projects}" && "${SHELL:-/bin/zsh}" -lic \'g; exec "${SHELL:-/bin/zsh}" -l\'',
 		temporary = true,
 		width = 0.75,
 		height = 0.75,

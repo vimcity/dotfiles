@@ -10,13 +10,6 @@ return {
       desc = "Notification History",
     },
     {
-      "<leader>gb",
-      function()
-        Snacks.git.blame_line()
-      end,
-      desc = "Git Blame Line",
-    },
-    {
       "<leader>gB",
       function()
         Snacks.gitbrowse()
@@ -96,6 +89,12 @@ return {
         },
       },
       sources = {
+        projects = {
+          -- Default confirm is "load_session", which restores persistence.nvim
+          -- buffers for the chosen dir (can open stale files from another session).
+          -- Instead: chdir to the project, then open the file picker there.
+          confirm = { "tcd", "picker_files" },
+        },
         explorer = {
           win = {
             list = {

@@ -51,7 +51,10 @@ function M.clear()
 end
 
 return {
-  init = function()
+  {
+    "sindrets/diffview.nvim",
+    optional = true,
+    init = function()
     vim.api.nvim_create_user_command("ReviewNote", function()
       vim.ui.input({ prompt = "Note: " }, function(text)
         if text and text ~= "" then M.add(vim.api.nvim_get_current_buf(), vim.api.nvim_win_get_cursor(0)[1], text) end
@@ -62,5 +65,6 @@ return {
     vim.api.nvim_create_user_command("ReviewNotesClear", M.clear, { desc = "Clear review notes" })
 
     vim.keymap.set("n", "<leader>gn", "<cmd>ReviewNote<cr>", { desc = "Add review note" })
-  end,
+    end,
+  },
 }
