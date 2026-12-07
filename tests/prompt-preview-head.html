@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Theme Lab — Vice City / GTA VI</title>
+<style>
+  /* Catppuccin Frappé — matches your ghostty theme */
+  :root {
+    --crust:#232634; --mantle:#292c3c; --base:#303446; --s0:#414559;
+    --s1:#51576d; --s2:#626880; --text:#c6d0f5; --sub:#a5adce; --ovl:#737994;
+    --lav:#babbf1; --blue:#8caaee; --yel:#e5c890; --teal:#81c8be;
+    --grn:#a6d189; --pink:#f4b8e4; --mauve:#ca9ee6; --red:#e78284; --peach:#ef9f76;
+    --vpink:#ff2e88; --vmag:#f000b8; --vcyan:#05d9e8; --vsun:#ff8c42; --vgold:#ffd369;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--crust); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap { max-width:1340px; margin:0 auto; padding:48px 28px 120px; }
+
+  header { margin-bottom:40px; }
+  .kicker {
+    font-size:11px; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--vcyan); margin-bottom:14px; font-weight:700;
+  }
+  h1 {
+    font-size:46px; line-height:1.03; margin:0 0 16px; font-weight:800;
+    letter-spacing:-.025em;
+    background:linear-gradient(100deg,var(--vpink),var(--vsun) 46%,var(--vcyan));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub { color:var(--sub); font-size:16px; max-width:74ch; line-height:1.65; margin:0; }
+  .sub b { color:var(--text); font-weight:600; }
+
+  .controls {
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    margin:32px 0 28px; padding:15px 18px;
+    background:var(--mantle); border:1px solid var(--s0); border-radius:14px;
+    position:sticky; top:0; z-index:10; backdrop-filter:blur(8px);
+  }
+  .controls .label {
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--ovl); font-weight:700; margin-right:4px;
+  }
+  .btn {
+    font:inherit; font-size:13px; font-weight:600; cursor:pointer;
+    padding:7px 15px; border-radius:999px; color:var(--sub);
+    background:var(--s0); border:1px solid transparent; transition:.15s;
+  }
+  .btn:hover { color:var(--text); background:var(--s1); }
+  .btn[aria-pressed="true"] {
+    background:linear-gradient(100deg,var(--vpink),var(--vmag)); color:#fff;
+  }
+  .spacer { flex:1; }
+  .stat { font-size:12px; color:var(--ovl); font-variant-numeric:tabular-nums; }
+
+  .grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(600px,1fr));
+    gap:22px; counter-reset:card;
+  }
+  .card {
+    background:var(--mantle); border:1px solid var(--s0); border-radius:16px;
+    overflow:hidden; transition:.18s; display:flex; flex-direction:column;
+  }
+  .card.hidden { display:none; }
+  .card:hover { border-color:var(--s2); transform:translateY(-2px); }
+
+  .chead { display:flex; align-items:flex-start; gap:13px; padding:18px 20px 14px; }
+  .num {
+    font-size:11px; font-weight:800; width:27px; height:27px; flex:none;
+    display:grid; place-items:center; border-radius:8px;
+    background:var(--s0); color:var(--ovl); counter-increment:card;
+  }
+  .num::before { content:counter(card,decimal-leading-zero); }
+  .ctitle { flex:1; min-width:0; }
+  .ctitle h2 {
+    margin:0 0 4px; font-size:19px; font-weight:700; letter-spacing:-.015em;
+    font-family:"JetBrainsMono NF",ui-monospace,Menlo,monospace;
+  }
+  .tagline { font-size:13.5px; color:var(--sub); line-height:1.5; }
+  .meta { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  .pill {
+    font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+    padding:3px 9px; border-radius:999px; background:var(--s0); color:var(--sub);
+  }
+  .pill.minimal { background:rgba(166,209,137,.15); color:var(--grn); }
+  .pill.maximal { background:rgba(255,46,136,.15); color:var(--vpink); }
+
+  /* Terminal surface — Frappé base, JetBrainsMono NF at 14px */
+  .term {
+    margin:0 20px; background:var(--base); border-radius:10px;
+    padding:14px 16px 15px;
+    font-family:"JetBrainsMono NF","JetBrains Mono",ui-monospace,Menlo,monospace;
+    font-size:14px; line-height:2.0;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.3); overflow-x:auto;
+  }
+  .term .row { position:relative; min-height:30px; padding-bottom:4px; }
+  .term .lprompt { white-space:pre; }
+  .term .cmd { color:var(--text); }
+  .term .seg-bg { padding:2px 0; }
+  .term b { font-weight:700; }
+  .term .cmd { white-space:pre; }
+  .term .rprompt {
+    position:absolute; right:0; bottom:4px;
+    white-space:pre; padding-left:24px;
+  }
+
+  .bar {
+    display:flex; align-items:center; gap:10px; padding:13px 20px 16px;
+    font-size:12px; color:var(--ovl); flex-wrap:wrap;
+  }
+  .bar code {
+    font-family:"JetBrainsMono NF",ui-monospace,Menlo,monospace;
+    background:var(--base); padding:3px 8px; border-radius:6px;
+    color:var(--vcyan); font-size:11.5px;
+  }
+  .bar .hint { margin-left:auto; color:var(--s2); }
+
+  .notes {
+    margin-top:52px; padding:26px 28px; background:var(--mantle);
+    border:1px solid var(--s0); border-radius:16px;
+  }
+  .notes h3 { margin:0 0 15px; font-size:15px; }
+  .notes ul { margin:0; padding-left:20px; color:var(--sub); font-size:14px; line-height:1.8; }
+  .notes code {
+    font-family:"JetBrainsMono NF",ui-monospace,Menlo,monospace;
+    background:var(--crust); padding:2px 6px; border-radius:5px;
+    font-size:12.5px; color:var(--vcyan);
+  }
+  .swatches { display:flex; gap:9px; flex-wrap:wrap; margin-top:22px; }
+  .sw { width:78px; }
+  .sw i { display:block; height:36px; border-radius:8px; margin-bottom:5px; }
+  .sw b { font-size:10px; color:var(--ovl); font-weight:700; display:block; }
+  .sw em { font-size:9.5px; color:var(--s2); font-style:normal; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Prompt Theme Lab · rendered from live zsh</div>
+  <h1>Vice City Prompt Revamp</h1>
+  <p class="sub">Every panel below is generated by running your actual prompt code against a
+  fixed git state — not hand-drawn. All nine variants keep the features you have today:
+  <b>git branch, staged/modified/untracked, ahead/behind, stash, exit code, command duration,
+  background jobs, SSH/root</b>. They differ in layout, density, and how much neon they spend.
+  Switch between them live with <b>prompt-theme &lt;name&gt;</b> — no restart, no re-source.</p>
+</header>
+
+<div class="controls">
+  <span class="label">Density</span>
+  <button class="btn" data-filter="all" aria-pressed="true">All</button>
+  <button class="btn" data-filter="minimal" aria-pressed="false">Minimal</button>
+  <button class="btn" data-filter="maximal" aria-pressed="false">Maximal</button>
+  <span class="spacer"></span>
+  <span class="stat" id="stat"></span>
+</div>
+
+<div class="grid">

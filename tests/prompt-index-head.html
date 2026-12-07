@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Reference — __THEME_NAME__</title>
+<style>
+  :root {
+    --crust:#232634; --mantle:#292c3c; --base:#303446; --s0:#414559;
+    --s1:#51576d; --s2:#626880; --text:#c6d0f5; --sub:#a5adce; --ovl:#737994;
+    --lav:#babbf1; --grn:#a6d189; --yel:#e5c890; --red:#e78284; --pink:#f4b8e4;
+    --mauve:#ca9ee6; --cyan:#8ad3ea;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--crust); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono { font-family:"JetBrainsMono NF","JetBrains Mono",ui-monospace,Menlo,monospace; }
+  .wrap { max-width:1080px; margin:0 auto; padding:48px 28px 120px; }
+
+  .kicker { font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--cyan); font-weight:700; margin-bottom:13px; }
+  h1 {
+    font-size:40px; line-height:1.05; margin:0 0 12px; font-weight:800; letter-spacing:-.025em;
+    background:linear-gradient(100deg,#91a4fa,#e286c2 55%,#dab2bf);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .lede { color:var(--sub); font-size:15.5px; max-width:68ch; line-height:1.65; margin:0 0 8px; }
+  .lede b { color:var(--text); font-weight:600; }
+
+  nav {
+    display:flex; gap:8px; flex-wrap:wrap; margin:28px 0 34px;
+    padding-bottom:18px; border-bottom:1px solid var(--s0);
+  }
+  nav a {
+    font-size:13px; font-weight:600; color:var(--sub); text-decoration:none;
+    padding:6px 13px; border-radius:999px; background:var(--mantle);
+    border:1px solid var(--s0); transition:.15s;
+  }
+  nav a:hover { color:var(--text); background:var(--s0); }
+
+  section { margin:0 0 52px; scroll-margin-top:20px; }
+  h2 { font-size:22px; margin:0 0 6px; font-weight:700; letter-spacing:-.015em; }
+  .sec-sub { color:var(--ovl); font-size:13.5px; margin:0 0 20px; line-height:1.6; }
+
+  .panel { background:var(--mantle); border:1px solid var(--s0); border-radius:16px; overflow:hidden; }
+  .term {
+    background:var(--base); padding:18px 20px;
+    font-family:"JetBrainsMono NF","JetBrains Mono",ui-monospace,Menlo,monospace;
+    font-size:15px; line-height:2.1; overflow-x:auto;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.3);
+  }
+  .term .row { position:relative; white-space:pre; }
+  .term .rprompt { position:absolute; right:0; bottom:0; white-space:pre; }
+  .term .cmd { color:var(--text); }
+
+  /* anatomy callouts */
+  .anat { padding:20px; display:grid; gap:14px; }
+  .anat-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .anat-row .sample {
+    background:var(--base); border-radius:8px; padding:7px 13px;
+    font-size:15px; white-space:pre; box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);
+  }
+  .anat-row .what { font-size:13.5px; color:var(--sub); }
+  .anat-row .what b { color:var(--text); font-weight:600; }
+  .chip {
+    font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+    padding:3px 8px; border-radius:999px; background:var(--s0); color:var(--sub);
+  }
+
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th {
+    text-align:left; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ovl); font-weight:700; padding:13px 16px; border-bottom:1px solid var(--s0);
+  }
+  td { padding:13px 16px; border-bottom:1px solid rgba(65,69,89,.5); vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  td .g {
+    font-family:"JetBrainsMono NF",ui-monospace,Menlo,monospace;
+    font-size:18px; line-height:1;
+  }
+  td code {
+    font-family:"JetBrainsMono NF",ui-monospace,Menlo,monospace;
+    background:var(--base); padding:2px 7px; border-radius:5px; font-size:12px; color:var(--cyan);
+  }
+  td .name { font-weight:600; color:var(--text); }
+  td .desc { color:var(--sub); }
+
+  /* glyph picker */
+  .pick { margin:0 0 18px; }
+  .pick-h {
+    display:flex; align-items:baseline; gap:10px; margin:0 0 9px; flex-wrap:wrap;
+  }
+  .pick-h .t { font-size:14.5px; font-weight:700; }
+  .pick-h .d { font-size:12.5px; color:var(--ovl); }
+  .grid-pick { display:flex; gap:7px; flex-wrap:wrap; }
+  .gl {
+    font-family:"JetBrainsMono NF",ui-monospace,Menlo,monospace;
+    width:46px; height:46px; display:grid; place-items:center;
+    font-size:20px; cursor:pointer; border-radius:10px;
+    background:var(--base); border:1px solid var(--s0); color:var(--text);
+    transition:.13s; position:relative;
+  }
+  .gl:hover { background:var(--s0); transform:translateY(-2px); }
+  .gl[aria-pressed="true"] { border-color:var(--cyan); background:var(--s0); }
+  .gl[aria-pressed="true"]::after {
+    content:''; position:absolute; inset:-1px; border-radius:10px;
+    box-shadow:0 0 0 1px var(--cyan);
+  }
+  .gl .cp {
+    position:absolute; bottom:2px; font-size:7.5px; color:var(--ovl);
+    font-family:-apple-system,sans-serif; letter-spacing:.02em;
+  }
+
+  pre.out {
+    background:var(--base); border-radius:10px; padding:16px 18px; margin:0;
+    font-family:"JetBrainsMono NF",ui-monospace,Menlo,monospace;
+    font-size:12.5px; line-height:1.75; color:var(--sub); overflow-x:auto;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.3);
+  }
+  pre.out b { color:var(--cyan); font-weight:400; }
+  pre.out i { color:var(--ovl); font-style:normal; }
+
+  .swatches { display:flex; gap:10px; flex-wrap:wrap; }
+  .sw { width:104px; }
+  .sw i { display:block; height:44px; border-radius:9px; margin-bottom:6px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.3); }
+  .sw b { font-size:10.5px; color:var(--ovl); font-weight:700; display:block; text-transform:uppercase; letter-spacing:.06em; }
+  .sw em { font-size:10px; color:var(--s2); font-style:normal; }
+
+  .warn {
+    display:flex; gap:12px; align-items:flex-start;
+    background:rgba(229,200,144,.08); border:1px solid rgba(229,200,144,.25);
+    border-radius:12px; padding:15px 17px; margin:0 0 22px;
+    font-size:13.5px; color:var(--sub); line-height:1.6;
+  }
+  .warn .ic { color:var(--yel); font-size:15px; line-height:1.3; }
+  .warn b { color:var(--yel); font-weight:600; }
+  .warn code { font-family:"JetBrainsMono NF",ui-monospace,Menlo,monospace; font-size:12px; color:var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="kicker">Reference · __THEME_NAME__</div>
+<h1>Your Prompt, Explained</h1>
+<p class="lede">Everything on this page describes the prompt actually running on your machine right now.
+Colors are read live from <code class="mono">THEME_COLORS</code>, and every glyph below is verified
+present in <b>JetBrainsMono NF</b> — not guessed.</p>
+
+<nav>
+  <a href="#anatomy">Anatomy</a>
+  <a href="#markers">What each marker means</a>
+  <a href="#picker">Glyph picker</a>
+  <a href="#sets">Glyph sets</a>
+  <a href="#palette">Palette</a>
+</nav>
+
+<div class="warn">
+  <span class="ic">▲</span>
+  <div>
+    <b>Two glyphs your prompt used were not in your font.</b>
+    The exit-code marker <code>✘ U+2718</code> and the "ahead" arrow <code>⇡ U+21A1</code> are both
+    absent from JetBrainsMono NF — they would have rendered as empty boxes or tofu in the terminal.
+    They never showed up before because <code>prompt.zsh</code> wasn't being sourced at all.
+    Both are replaced now, and ahead/behind moved to a consistent ↑ / ↓ pair.
+  </div>
+</div>
+
+<section id="anatomy">
+  <h2>Anatomy</h2>
+  <p class="sec-sub">One line of prompt, part by part. Only the parts that apply to your current
+  directory and git state are drawn.</p>
+  <div class="panel">
+    <div class="term">__PROMPT_HTML__</div>
+    <div class="anat">__ANATOMY_HTML__</div>
+  </div>
+</section>
+
+<section id="markers">
+  <h2>What each marker means</h2>
+  <p class="sec-sub">This is the part that was confusing you. Each marker is a single character that
+  answers one question about your working tree.</p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Mark</th><th>Meaning</th><th>When it appears</th><th>Git state it reads</th></tr></thead>
+      <tbody>__MARKERS_HTML__</tbody>
+    </table>
+  </div>
+</section>
+
+<section id="picker">
+  <h2>Glyph picker</h2>
+  <p class="sec-sub">Click a glyph to change what that marker looks like. Every option below is
+  confirmed present in your font. Pick what you like, then paste the snippet at the bottom.</p>
+  __PICKER_HTML__
+  <pre class="out" id="snippet"></pre>
+</section>
+
+<section id="sets">
+  <h2>Complete glyph sets</h2>
+  <p class="sec-sub">If you'd rather not mix and match, these three are internally consistent.
+  Switch live with <code class="mono">prompt-glyphs &lt;set&gt;</code> — it survives theme changes.</p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Set</th><th>Branch</th><th>Staged</th><th>Modified</th><th>Stashed</th><th>Ahead / behind</th><th>Bad exit</th></tr></thead>
+      <tbody>__SETS_HTML__</tbody>
+    </table>
+  </div>
+</section>
+
+<section id="palette">
+  <h2>Palette</h2>
+  <p class="sec-sub">Read live from the active theme. Contrast is measured against your Frappé
+  terminal base <code class="mono">#303446</code>.</p>
+  <div class="panel" style="padding:20px">
+    <div class="swatches">__SWATCHES_HTML__</div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const MARKERS = __MARKERS_JSON__;
+
+/* Candidate glyphs per marker, all verified present in JetBrainsMono NF. */
+const CANDIDATES = __CANDIDATES_JSON__;
+
+const chosen = {};
+for (const m of MARKERS) chosen[m.key] = m.current;
+
+function renderPicker() {
+  const host = document.getElementById('pickerBody');
+  if (!host) return;
+  host.innerHTML = MARKERS.map(m => `
+    <div class="pick">
+      <div class="pick-h">
+        <span class="t">${m.label}</span>
+        <span class="d">${m.hint} — currently <span class="mono" style="color:#8ad3ea">${m.currentName}</span></span>
+      </div>
+      <div class="grid-pick">
+        ${CANDIDATES[m.key].map(c => `
+          <button class="gl" data-m="${m.key}" data-cp="${c.cp}" data-name="${c.name}"
+                  aria-pressed="${c.cp === m.current}" title="${c.name}">
+            ${c.ch}<span class="cp">${c.cp}</span>
+          </button>`).join('')}
+      </div>
+    </div>`).join('');
+
+  host.querySelectorAll('.gl').forEach(b => b.onclick = () => {
+    const m = b.dataset.m;
+    chosen[m] = b.dataset.cp;
+    host.querySelectorAll(`.gl[data-m="${m}"]`).forEach(x =>
+      x.setAttribute('aria-pressed', String(x === b)));
+    // keep the "currently ..." caption in sync
+    const cap = b.closest('.pick').querySelector('.pick-h .d .mono');
+    if (cap) cap.textContent = b.dataset.name;
+    renderSnippet();
+  });
+}
+
+function renderSnippet() {
+  const lines = MARKERS.map(m => {
+    const cp = chosen[m.key];
+    const c = CANDIDATES[m.key].find(x => x.cp === cp);
+    const same = cp === m.current;
+    // m.var already carries the THEME_*_GLYPH name.
+    return `    ${m.var}=$'\\u${cp.toLowerCase()}'${same ? '' : `  <i># ${m.label.toLowerCase()}${c ? ' — ' + c.name : ''}</i>`}`;
+  });
+  document.getElementById('snippet').innerHTML =
+    `<i># Marker glyphs for the active theme. Paste inside the theme's` +
+    `<i># define_* function, or keep as a prompt_glyphs_* override.</i>\n` +
+    lines.join('\n');
+}
+
+renderPicker();
+renderSnippet();
+</script>
+</body>
+</html>

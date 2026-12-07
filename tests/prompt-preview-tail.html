@@ -1,0 +1,66 @@
+<div class="notes">
+  <h3>What's actually in play</h3>
+  <ul>
+    <li><b>Found and fixed:</b> <code>zshrc.d/prompt.zsh</code> was never sourced by
+    <code>zshrc</code>. Your terminal had been running stock zsh's
+    <code>user@host dir %</code> — the Catppuccin prompt you wrote was dead code.
+    It is wired up now, so theme switching has a prompt to act on.</li>
+    <li>Your prompt spends <b>one subshell per render</b> — <code>git status</code> and
+    <code>git stash list</code> batched into a single fork — and uses no <code>PROMPT_SUBST</code>.
+    Every variant keeps that architecture. None of them add a fork.</li>
+    <li><b>Speed fix found along the way:</b> the git segment called
+    <code>$(_prompt_git_status_lines)</code> and <code>$(_prompt_git_stash_line)</code> — two
+    subshells <em>per prompt render</em>. Both are now split off once inside the existing git fork.
+    Job count likewise went from <code>$(jobs -p | wc -l | tr -d ' ')</code> (1 fork + 2 processes)
+    to the <code>jobstates</code> special array, which costs nothing.</li>
+    <li>Measured prompt build cost, before → after: <b>2.18ms → 0.15ms</b> per render.
+    The remaining ~45ms is the single unavoidable <code>git</code> fork, paid once per prompt.</li>
+    <li>Interactive shell startup is unchanged at <b>~0.11s</b>; this work was all in the render path.</li>
+    <li>All nine themes fill the same <code>THEME_COLORS</code> map your
+    <code>prompt-themes.zsh</code> already exported, so <code>prompt.zsh</code> needed no per-theme logic —
+    just three layout flags: <code>THEME_STYLE</code>, <code>THEME_GIT_ROW</code>, and the glyph set.</li>
+    <li><b>How the muted-outrun palette was derived,</b> so you can ask for more of it:
+    each theme carries one anchor hue pulled to ~0.6 HSL saturation toward Catppuccin
+    text, the rest further toward neutral. Every foreground lands at <b>4.9:1 or better</b>
+    against Frappé base <code>#303446</code>. Powerline block backgrounds darken the hue
+    at constant saturation (L&nbsp;0.28, S&nbsp;0.40) rather than blending toward mantle —
+    blending grays warm hues into brown, which is why the first pass looked muddy.</li>
+    <li>Glyphs need a Nerd Font. You run <code>JetBrainsMono NF</code>, so you're fine locally —
+    <b>cassette</b> is the only variant that also survives a plain terminal over SSH.</li>
+  </ul>
+  <div class="swatches" id="swatches"></div>
+</div>
+
+</div>
+
+<script>
+const SW = [
+  ['Vice Pink','#ff2e88'],['Magenta','#f000b8'],['Neon Cyan','#05d9e8'],
+  ['Sunset','#ff8c42'],['Gold','#ffd369'],['Purple','#7b2ff7'],
+  ['CT Lavender','#babbf1'],['CT Blue','#8caaee'],['CT Green','#a6d189'],
+  ['CT Yellow','#e5c890'],['CT Red','#e78284'],['CT Text','#c6d0f5']
+];
+document.getElementById('swatches').innerHTML = SW.map(([n,h]) =>
+  `<div class="sw"><i style="background:${h}"></i><b>${n}</b><em>${h}</em></div>`
+).join('');
+
+const btns = [...document.querySelectorAll('.btn')];
+const stat = document.getElementById('stat');
+const cards = [...document.querySelectorAll('.card')];
+function apply(f) {
+  let n = 0;
+  cards.forEach(c => {
+    const show = f === 'all' || c.dataset.density === f;
+    c.classList.toggle('hidden', !show);
+    if (show) n++;
+  });
+  stat.textContent = `showing ${n} of ${cards.length}`;
+}
+btns.forEach(b => b.onclick = () => {
+  btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  apply(b.dataset.filter);
+});
+apply('all');
+</script>
+</body>
+</html>

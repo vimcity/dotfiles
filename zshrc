@@ -68,6 +68,7 @@ alias -g ....='../../..'
 alias -- -='cd -'
 
 source ~/dotfiles/prompt-themes.zsh
+source ~/dotfiles/zshrc.d/prompt.zsh
 export PATH="$HOME/dotfiles/bin:$PATH"
 source "$HOME/dotfiles/zshrc.d/vi-ghostty.zsh"
 
