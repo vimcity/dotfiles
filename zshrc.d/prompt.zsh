@@ -20,6 +20,7 @@ typeset -g _PROMPT_DIR_DISPLAY=''  # dir display result (avoids subshell)
 typeset -g _PROMPT_GIT_COMBINED=''  # combined git status+stash output
 typeset -g _PROMPT_GIT_STATUS=''    # status --porcelain -b, split off
 typeset -g _PROMPT_GIT_STASH=''     # newest stash line, split off
+typeset -g _PROMPT_GIT_BRANCH=''    # current branch, for dir/worktree dedupe
 typeset -g PROMPT_HAS_SHOWN=0
 
 # ── Segment helpers (append to _PROMPT_LEFT directly, no subshells) ──
@@ -77,8 +78,27 @@ prompt_venv_segment() {
     fi
 }
 
+# A linked worktree has a .git FILE where a normal repo has a .git directory.
+# Walking up costs no forks, unlike another git invocation in the render path.
+prompt_in_linked_worktree() {
+    local d="$PWD"
+    while true; do
+        [[ -f "$d/.git" ]] && return 0
+        [[ "$d" == "/" ]] && return 1
+        d="${d:h}"
+    done
+}
+
 prompt_dir_segment() {
     prompt_dir_display
+
+    # Worktree directories are conventionally named after their branch, which
+    # the git segment already prints. When the two match, the directory says
+    # nothing the branch does not.
+    if [[ -n "$_PROMPT_GIT_BRANCH" ]] && prompt_in_linked_worktree; then
+        [[ "$_PROMPT_DIR_DISPLAY" == "${_PROMPT_GIT_BRANCH//\//-}" ]] && return 0
+    fi
+
     prompt_segment "${THEME_COLORS[dir_bg]}" "${THEME_COLORS[dir_fg]}" "%B${_PROMPT_DIR_DISPLAY}%b"
 }
 
@@ -96,6 +116,18 @@ _prompt_git_combined() {
     # Split once, here, so prompt_git_segment never needs a subshell.
     _PROMPT_GIT_STATUS="${_PROMPT_GIT_COMBINED%%$'\x00'*}"
     _PROMPT_GIT_STASH="${_PROMPT_GIT_COMBINED##*$'\x00'}"
+
+    local -a branch_src
+    branch_src=("${(@f)_PROMPT_GIT_STATUS}")
+    if (( ${#branch_src[@]} )); then
+        local bl="${branch_src[1]#\#\# }"
+        local b="${bl%%...*}"
+        b="${b%% *}"
+        [[ "$b" == "HEAD" || -z "$b" ]] && b="detached"
+        _PROMPT_GIT_BRANCH="$b"
+    else
+        _PROMPT_GIT_BRANCH=''
+    fi
 }
 
 # ── Parse combined output ──
@@ -114,14 +146,9 @@ prompt_git_segment() {
     lines=("${(@f)_PROMPT_GIT_STATUS}")
     [[ ${#lines[@]} -eq 0 ]] && return
 
+    branch="${_PROMPT_GIT_BRANCH//\%/%%}"
+    [[ -z "$branch" ]] && branch="detached"
     branch_line="${lines[1]#\#\# }"
-    branch="${branch_line%%...*}"
-    branch="${branch%% *}"
-
-    if [[ "$branch" == "HEAD" || "$branch" == "" ]]; then
-        branch="detached"
-    fi
-    branch="${branch//\%/%%}"
 
     segment=""
     [[ -n "$THEME_GIT_GLYPH" ]] && \
@@ -243,6 +270,7 @@ prompt_precmd() {
 
     # Single subshell for both git calls, then build all segments (no more $())
     _PROMPT_GIT_COMBINED='' _PROMPT_GIT_STATUS='' _PROMPT_GIT_STASH=''
+    _PROMPT_GIT_BRANCH=''
     _prompt_git_combined 2>/dev/null || _PROMPT_GIT_COMBINED=''
     prompt_build_left
     prompt_build_right "$last_status"

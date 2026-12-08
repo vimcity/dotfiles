@@ -156,7 +156,7 @@ index_anatomy_html() {
         [[ -z "$label" ]] && continue
         print -r -- "      <div class=\"anat-row\"><span class=\"chip\">${label}</span><span class=\"what\"><b>${name}</b> — ${desc}</span></div>"
     done <<'ROWS'
-dir|directory name|Only the last path component, never a path. Hidden dirs and paths outside $HOME behave the same.
+dir|directory name|Only the last path component, never a path. Hidden dirs and paths outside $HOME behave the same. Suppressed inside a linked worktree when the directory is just the branch name with slashes turned into dashes, since the git segment already shows it.
 git|git branch|Your branch, in bold. Shows "detached" when HEAD is not on a branch.
 markers|dirty markers|One character each: staged, modified, stashed, ahead, behind. Nothing appears when there is nothing to report.
 caret|prompt character|Where you type. The exit code of the last command appears at the right edge.
