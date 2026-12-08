@@ -17,7 +17,6 @@ declare -A THEME_COLORS
 declare -g THEME_STYLE="powerline"
 declare -g THEME_GIT_ROW=1
 declare -g THEME_GIT_GLYPH=''
-declare -g THEME_GIT_FORMAT="segment"   # segment | robby
 declare -g THEME_PROMPT_CHAR='$'
 declare -g THEME_ADDED_GLYPH=''
 declare -g THEME_MODIFIED_GLYPH=''
@@ -71,7 +70,6 @@ prompt_glyphs_ascii() {
 define_catppuccin_theme() {
     THEME_STYLE="powerline"
     THEME_GIT_ROW=1
-    THEME_GIT_FORMAT="segment"
     THEME_PROMPT_CHAR='$'
     THEME_GIT_GLYPH=''
     prompt_glyphs_nerd
@@ -104,230 +102,9 @@ define_catppuccin_theme() {
     )
 }
 
-# ─── Vice City / GTA VI directions ───
-# Catppuccin Frappé base (#303446) with a neon overlay: hot pink, neon cyan,
-# sunset orange, deep purple. Frappé text/lavender kept for readability.
-
-define_vice_sunset_theme() {
-    THEME_STYLE="powerline"
-    THEME_GIT_ROW=1
-    THEME_GIT_FORMAT="segment"
-    THEME_PROMPT_CHAR='$'
-    THEME_GIT_GLYPH=''
-    prompt_glyphs_nerd
-    THEME_COLORS=(
-        [name]="vice-sunset"
-        [description]="Powerline retuned to sunset — hot pink dir, cyan git, pastel path"
-
-        [dir_bg]="#ff2e88"
-        [dir_fg]="#ffeaf4"
-        [git_bg]="#3a3f55"
-        [git_fg]="#05d9e8"
-        [git_icon]="#ffd369"
-        [venv_bg]="#3a3f55"
-        [venv_fg]="#a6d189"
-
-        [git_added]="#a6d189"
-        [git_modified]="#ffd369"
-        [git_deleted]="#ff6b8a"
-        [git_renamed]="#8caaee"
-        [git_unmerged]="#ff6b8a"
-        [git_untracked]="#ff8c42"
-        [git_ahead]="#05d9e8"
-        [git_behind]="#ffb3c6"
-        [git_stash]="#ca9ee6"
-
-        [right_bg]="#3a3f55"
-        [right_fg]="#ffd369"
-        [error_fg]="#ff6b8a"
-        [prompt_char]="#ff2e88"
-    )
-}
-
-define_vice_neon_theme() {
-    THEME_STYLE="powerline"
-    THEME_GIT_ROW=1
-    THEME_GIT_FORMAT="segment"
-    THEME_PROMPT_CHAR='$'
-    THEME_GIT_GLYPH=''
-    prompt_glyphs_nerd
-    THEME_COLORS=(
-        [name]="vice-neon"
-        [description]="Maximalist neon powerline — purple path, pink→cyan git, magenta char"
-
-        [dir_bg]="#7b2ff7"
-        [dir_fg]="#ffe0f0"
-        [git_bg]="#ff2e88"
-        [git_fg]="#16161d"
-        [git_icon]="#05d9e8"
-        [venv_bg]="#3a3f55"
-        [venv_fg]="#a6d189"
-
-        [git_added]="#16161d"
-        [git_modified]="#ffd369"
-        [git_deleted]="#ffeaf4"
-        [git_renamed]="#05d9e8"
-        [git_unmerged]="#ffeaf4"
-        [git_untracked]="#16161d"
-        [git_ahead]="#16161d"
-        [git_behind]="#ffeaf4"
-        [git_stash]="#ffeaf4"
-
-        [right_bg]="#05d9e8"
-        [right_fg]="#16161d"
-        [error_fg]="#ffeaf4"
-        [prompt_char]="#f000b8"
-    )
-}
-
-define_vice_wave_theme() {
-    THEME_STYLE="powerline"
-    THEME_GIT_ROW=1
-    THEME_GIT_FORMAT="segment"
-    THEME_PROMPT_CHAR='$'
-    THEME_GIT_GLYPH=''
-    prompt_glyphs_nerd
-    THEME_COLORS=(
-        [name]="vice-wave"
-        [description]="Vaporwave grid — deep purple fields, cyan text, block cursor"
-
-        [dir_bg]="#2a1b3d"
-        [dir_fg]="#05d9e8"
-        [git_bg]="#2a1b3d"
-        [git_fg]="#ffb3c6"
-        [git_icon]="#f000b8"
-        [venv_bg]="#2a1b3d"
-        [venv_fg]="#a6d189"
-
-        [git_added]="#a6d189"
-        [git_modified]="#ffd369"
-        [git_deleted]="#ff6b8a"
-        [git_renamed]="#05d9e8"
-        [git_unmerged]="#ff6b8a"
-        [git_untracked]="#ffb3c6"
-        [git_ahead]="#05d9e8"
-        [git_behind]="#ffb3c6"
-        [git_stash]="#ca9ee6"
-
-        [right_bg]="#2a1b3d"
-        [right_fg]="#05d9e8"
-        [error_fg]="#ff2e88"
-        [prompt_char]="#f000b8"
-    )
-}
-
-define_gta_signature_theme() {
-    THEME_STYLE="flat"
-    THEME_GIT_ROW=0
-    THEME_GIT_FORMAT="segment"
-    THEME_PROMPT_CHAR='$'
-    THEME_GIT_GLYPH=''
-    prompt_glyphs_nerd
-    THEME_COLORS=(
-        [name]="gta-signature"
-        [description]="GTA VI two-tone — pink path, cyan git, block caret, single line"
-
-        [dir_bg]=""
-        [dir_fg]="#ff2e88"
-        [git_bg]=""
-        [git_fg]="#babbf1"
-        [git_icon]="#05d9e8"
-        [venv_bg]=""
-        [venv_fg]="#a6d189"
-
-        [git_added]="#a6d189"
-        [git_modified]="#ffd369"
-        [git_deleted]="#ff6b8a"
-        [git_renamed]="#8caaee"
-        [git_unmerged]="#ff6b8a"
-        [git_untracked]="#ff8c42"
-        [git_ahead]="#05d9e8"
-        [git_behind]="#ffb3c6"
-        [git_stash]="#ca9ee6"
-
-        [right_bg]=""
-        [right_fg]="#05d9e8"
-        [error_fg]="#ff6b8a"
-        [prompt_char]="#ff2e88"
-    )
-}
-
-define_palm_boulevard_theme() {
-    THEME_STYLE="flat"
-    THEME_GIT_ROW=0
-    THEME_GIT_FORMAT="segment"
-    THEME_PROMPT_CHAR='$'
-    THEME_GIT_GLYPH=''
-    prompt_glyphs_nerd
-    THEME_COLORS=(
-        [name]="palm-boulevard"
-        [description]="Quietest variant — one line, no blocks, pink arrow, muted git"
-
-        [dir_bg]=""
-        [dir_fg]="#05d9e8"
-        [git_bg]=""
-        [git_fg]="#a5adce"
-        [git_icon]="#babbf1"
-        [venv_bg]=""
-        [venv_fg]="#a6d189"
-
-        [git_added]="#a6d189"
-        [git_modified]="#e5c890"
-        [git_deleted]="#e78284"
-        [git_renamed]="#8caaee"
-        [git_unmerged]="#e78284"
-        [git_untracked]="#ef9f76"
-        [git_ahead]="#81c8be"
-        [git_behind]="#99d1db"
-        [git_stash]="#85c1dc"
-
-        [right_bg]=""
-        [right_fg]="#a5adce"
-        [error_fg]="#e78284"
-        [prompt_char]="#ff2e88"
-    )
-}
-
-define_malibu_chrome_theme() {
-    THEME_STYLE="flat"
-    THEME_GIT_ROW=0
-    THEME_GIT_FORMAT="segment"
-    THEME_PROMPT_CHAR='$'
-    THEME_GIT_GLYPH=''
-    prompt_glyphs_nerd
-    THEME_COLORS=(
-        [name]="malibu-chrome"
-        [description]="Chrome and teal — dim path, bright branch, teal rule as caret"
-
-        [dir_bg]=""
-        [dir_fg]="#737994"
-        [git_bg]=""
-        [git_fg]="#05d9e8"
-        [git_icon]="#8caaee"
-        [venv_bg]=""
-        [venv_fg]="#a6d189"
-
-        [git_added]="#a6d189"
-        [git_modified]="#e5c890"
-        [git_deleted]="#e78284"
-        [git_renamed]="#8caaee"
-        [git_unmerged]="#e78284"
-        [git_untracked]="#ef9f76"
-        [git_ahead]="#81c8be"
-        [git_behind]="#99d1db"
-        [git_stash]="#85c1dc"
-
-        [right_bg]=""
-        [right_fg]="#a5adce"
-        [error_fg]="#e78284"
-        [prompt_char]="#05d9e8"
-    )
-}
-
 define_cassette_theme() {
     THEME_STYLE="flat"
     THEME_GIT_ROW=0
-    THEME_GIT_FORMAT="segment"
     THEME_PROMPT_CHAR='$'
     prompt_glyphs_ascii
     THEME_GIT_GLYPH=''
@@ -360,41 +137,6 @@ define_cassette_theme() {
     )
 }
 
-define_robby_vice_theme() {
-    THEME_STYLE="flat"
-    THEME_GIT_ROW=0
-    THEME_GIT_FORMAT="robby"
-    THEME_PROMPT_CHAR='➜'
-    prompt_glyphs_nerd
-    THEME_COLORS=(
-        [name]="robby-vice"
-        [description]="robbyrussell real shape — arrow dir git:(branch) — in Vice colors"
-
-        [dir_bg]=""
-        [dir_fg]="#05d9e8"
-        [git_bg]=""
-        [git_fg]="#ca9ee6"
-        [git_icon]="#babbf1"
-        [venv_bg]=""
-        [venv_fg]="#a6d189"
-
-        [git_added]="#a6d189"
-        [git_modified]="#e5c890"
-        [git_deleted]="#e78284"
-        [git_renamed]="#8caaee"
-        [git_unmerged]="#e78284"
-        [git_untracked]="#ef9f76"
-        [git_ahead]="#81c8be"
-        [git_behind]="#99d1db"
-        [git_stash]="#85c1dc"
-
-        [right_bg]=""
-        [right_fg]="#a5adce"
-        [error_fg]="#e78284"
-        [prompt_char]="#ff2e88"
-    )
-}
-
 # ─── Muted Outrun ───
 # "Eye-popping but not neon": each theme carries one anchor hue pulled to roughly
 # 0.6 HSL saturation, with the rest desaturated toward Catppuccin text (#c6d0f5).
@@ -406,7 +148,6 @@ define_robby_vice_theme() {
 define_outrun_dusk_theme() {
     THEME_STYLE="flat"
     THEME_GIT_ROW=0
-    THEME_GIT_FORMAT="segment"
     THEME_PROMPT_CHAR='➜'
     prompt_glyphs_nerd
     THEME_COLORS=(
@@ -441,7 +182,6 @@ define_outrun_dusk_theme() {
 define_outrun_sunset_theme() {
     THEME_STYLE="powerline"
     THEME_GIT_ROW=1
-    THEME_GIT_FORMAT="segment"
     THEME_PROMPT_CHAR='➜'
     prompt_glyphs_nerd
     THEME_COLORS=(
@@ -476,7 +216,6 @@ define_outrun_sunset_theme() {
 define_outrun_highway_theme() {
     THEME_STYLE="flat"
     THEME_GIT_ROW=0
-    THEME_GIT_FORMAT="segment"
     THEME_PROMPT_CHAR='➜'
     prompt_glyphs_nerd
     THEME_COLORS=(
@@ -511,7 +250,6 @@ define_outrun_highway_theme() {
 define_outrun_noir_theme() {
     THEME_STYLE="powerline"
     THEME_GIT_ROW=1
-    THEME_GIT_FORMAT="segment"
     THEME_PROMPT_CHAR='➜'
     prompt_glyphs_nerd
     THEME_COLORS=(
@@ -546,7 +284,6 @@ define_outrun_noir_theme() {
 define_outrun_rose_theme() {
     THEME_STYLE="flat"
     THEME_GIT_ROW=0
-    THEME_GIT_FORMAT="segment"
     THEME_PROMPT_CHAR='➜'
     prompt_glyphs_nerd
     THEME_COLORS=(
@@ -581,24 +318,14 @@ define_outrun_rose_theme() {
 # ─── Registry ───
 
 typeset -ga PROMPT_THEME_LIST=(
-    catppuccin palm-boulevard malibu-chrome cassette
     outrun-dusk outrun-sunset outrun-highway outrun-noir outrun-rose
+    catppuccin cassette
 )
 
-# Earlier rounds — still loadable, just not listed by `prompt-themes`.
-typeset -ga PROMPT_THEME_EXTRA=(
-    vice-sunset vice-neon vice-wave gta-signature robby-vice
-)
 
 prompt_load_theme() {
     case "$1" in
         catppuccin)       define_catppuccin_theme ;;
-        vice-sunset)      define_vice_sunset_theme ;;
-        vice-neon)        define_vice_neon_theme ;;
-        vice-wave)        define_vice_wave_theme ;;
-        gta-signature)    define_gta_signature_theme ;;
-        palm-boulevard)   define_palm_boulevard_theme ;;
-        malibu-chrome)    define_malibu_chrome_theme ;;
         cassette)         define_cassette_theme ;;
         outrun-dusk)      define_outrun_dusk_theme ;;
         outrun-sunset)    define_outrun_sunset_theme ;;
@@ -617,8 +344,7 @@ prompt-theme() {
     local want="${1:-$PROMPT_THEME}"
     if ! prompt_load_theme "$want"; then
         print -ru2 -- "prompt-theme: unknown theme '$want'"
-        print -ru2 -- "active set: ${PROMPT_THEME_LIST[*]}"
-        print -ru2 -- "also loadable: ${PROMPT_THEME_EXTRA[*]}"
+        print -ru2 -- "available: ${PROMPT_THEME_LIST[*]}"
         return 1
     fi
     print -- "prompt theme → ${PROMPT_THEME} (${THEME_COLORS[description]})"

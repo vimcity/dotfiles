@@ -38,17 +38,9 @@ render() {
 }
 
 if [[ "$MODE" == "--index" ]]; then
-    source "$DOTFILES/tests/prompt-preview-render.zsh"
     source "$DOTFILES/tests/prompt-index-render.zsh"
     generate_index_html "${2:-$HOME/prompt-preview/index.html}"
     print -- "wrote index ${2:-$HOME/prompt-preview/index.html}"
-    exit 0
-fi
-
-if [[ "$MODE" == "--html" ]]; then
-    source "$DOTFILES/tests/prompt-preview-render.zsh"
-    generate_preview_html "${2:-$HOME/prompt-preview/index.html}"
-    print -- "wrote ${2:-$HOME/prompt-preview/index.html}"
     exit 0
 fi
 

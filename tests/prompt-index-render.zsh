@@ -1,9 +1,59 @@
 #!/usr/bin/env zsh
 # Builds the reference/index page for the currently active theme.
 #
-# Sourced by tests/test_prompt_themes.sh --index. Shares prompt_to_html and
-# preview_fake_git with prompt-preview-render.zsh, so every swatch on the page
-# comes from the same PROMPT string the shell would print.
+# Usage: zsh tests/test_prompt_themes.sh --index [outfile]
+#
+# Every swatch on the page comes from the same PROMPT string the shell would
+# actually print, converted below from zsh prompt escapes to HTML spans.
+
+# prompt_to_html PROMPT_STRING -> HTML on stdout
+#   %K{#rrggbb}  background      %F{#rrggbb}  foreground
+#   %B / %b      bold on/off     %f / %k      close foreground / background
+#   %%           literal percent
+prompt_to_html() {
+    local prompt="$1"
+    local out='' i=1 n=${#prompt} ch
+    local hex
+
+    while (( i <= n )); do
+        ch="${prompt[i]}"
+
+        if [[ "$ch" != '%' ]]; then
+            out+="${prompt[i]}"
+            (( i++ ))
+            continue
+        fi
+
+        case "${prompt[i+1]}" in
+            K)
+                hex="${prompt[i+3,i+9]}"          # %K{#rrggbb}
+                out+="<span class=\"seg-bg\" style=\"background:${hex}\">"
+                i=$(( i + 11 ))
+                ;;
+            F)
+                hex="${prompt[i+3,i+9]}"          # %F{#rrggbb}
+                out+="<span style=\"color:${hex}\">"
+                i=$(( i + 11 ))
+                ;;
+            B) out+="<b>"; i=$(( i + 2 )) ;;
+            b) out+="</b>"; i=$(( i + 2 )) ;;
+            f) out+="</span>"; i=$(( i + 2 )) ;;
+            k) out+="</span>"; i=$(( i + 2 )) ;;
+            '%') out+="%"; i=$(( i + 2 )) ;;
+            *)   out+="%"; (( i++ )) ;;
+        esac
+    done
+
+    print -rn -- "$out"
+}
+
+# Feed a fixed git state into the prompt without forking.
+preview_fake_git() {
+    local st="$1" stashed="$2"
+    _PROMPT_GIT_COMBINED="${st}"$'\x00'"${stashed}"
+    _PROMPT_GIT_STATUS="$st"
+    _PROMPT_GIT_STASH="$stashed"
+}
 
 # key|variable|label|meaning|when it appears|git state it reads
 INDEX_MARKERS=(

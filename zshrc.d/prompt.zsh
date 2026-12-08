@@ -123,18 +123,10 @@ prompt_git_segment() {
     fi
     branch="${branch//\%/%%}"
 
-    # Branch header. "segment" is the block-style default; "robby" is the
-    # oh-my-zsh robbyrussell shape: git:(branch)
     segment=""
-    if [[ "$THEME_GIT_FORMAT" == "robby" ]]; then
-        segment+="%F{${THEME_COLORS[git_icon]}}git:(%f"
-        segment+="%F{${THEME_COLORS[git_fg]}}%B${branch}%b%f"
-        segment+="%F{${THEME_COLORS[git_icon]}})%f"
-    else
-        [[ -n "$THEME_GIT_GLYPH" ]] && \
-            segment+="%F{${THEME_COLORS[git_icon]}}${THEME_GIT_GLYPH} %f"
-        segment+="%F{${THEME_COLORS[git_fg]}}%B${branch}%b%f"
-    fi
+    [[ -n "$THEME_GIT_GLYPH" ]] && \
+        segment+="%F{${THEME_COLORS[git_icon]}}${THEME_GIT_GLYPH} %f"
+    segment+="%F{${THEME_COLORS[git_fg]}}%B${branch}%b%f"
 
     # Ahead/behind/dirty/stash markers are format-independent.
     if [[ "$branch_line" =~ 'ahead ([0-9]+)' ]]; then
