@@ -3,20 +3,19 @@ import { promisify } from "node:util";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const execFileAsync = promisify(execFile);
-const rexSession = process.env.REX_SESSION;
 const rexBlock = process.env.REX_BLOCK;
 
 async function setWindowLabel(label: string): Promise<void> {
-  if (!rexSession || !rexBlock) return;
+  if (!rexBlock) return;
 
   try {
     const { stdout } = await execFileAsync("rex", ["block", "inspect", rexBlock, "--json"], { timeout: 5000 });
-    const { block } = JSON.parse(stdout);
+    const { block, session_id } = JSON.parse(stdout);
     const windowId = block?.window_id;
-    if (!windowId) return;
+    if (!windowId || !session_id) return;
 
     const safeLabel = label.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 128);
-    const args = JSON.stringify({ session_id: rexSession, window_id: windowId, label: safeLabel });
+    const args = JSON.stringify({ session_id, window_id: windowId, label: safeLabel });
     await execFileAsync("rex", ["api", "call", "session.set_window_label", args], { timeout: 5000 });
   } catch (error) {
     console.error("Rex window rename failed:", error instanceof Error ? error.message : error);
