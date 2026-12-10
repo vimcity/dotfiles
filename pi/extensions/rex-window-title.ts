@@ -31,6 +31,30 @@ async function setBlockAndWindowLabels(label: string): Promise<void> {
   }
 }
 
+async function resetLabels(): Promise<void> {
+  if (!rexBlock) return;
+
+  try {
+    const { stdout } = await execFileAsync("rex", ["block", "inspect", rexBlock, "--json"], { timeout: 5000 });
+    const { block, session_id } = JSON.parse(stdout);
+    const blockId = block?.block_id;
+    const windowId = block?.window_id;
+    if (!blockId || !session_id) return;
+
+    // Reset block label to default (empty string restores default)
+    const blockArgs = JSON.stringify({ session_id, block_id: blockId, label: "" });
+    await execFileAsync("rex", ["api", "call", "session.set_block_label", blockArgs], { timeout: 5000 });
+
+    // Reset window label to default
+    if (windowId) {
+      const windowArgs = JSON.stringify({ session_id, window_id: windowId, label: "" });
+      await execFileAsync("rex", ["api", "call", "session.set_window_label", windowArgs], { timeout: 5000 });
+    }
+  } catch (error) {
+    // Silently fail - this is cleanup, not critical
+  }
+}
+
 export default function (pi: ExtensionAPI): void {
   pi.on("session_start", async () => {
     const name = pi.getSessionName();
@@ -39,5 +63,9 @@ export default function (pi: ExtensionAPI): void {
 
   pi.on("session_info_changed", async (event) => {
     await setBlockAndWindowLabels(event.name ?? "");
+  });
+
+  pi.on("session_shutdown", async () => {
+    await resetLabels();
   });
 }
