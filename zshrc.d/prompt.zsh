@@ -102,16 +102,24 @@ prompt_dir_segment() {
     prompt_segment "${THEME_COLORS[dir_bg]}" "${THEME_COLORS[dir_fg]}" "%B${_PROMPT_DIR_DISPLAY}%b"
 }
 
-# ── Single subshell: both git calls in one fork ──
+# ── Single subshell: git calls in one fork ──
 # Output format: STATUS_LINES<\x00>STASH_LINE
+#
+# The stash check costs ~28ms per render; worktree-heavy workflows rarely
+# need it. Set PROMPT_GIT_STASH_CHECK=1 to restore the stash glyph.
 
 _prompt_git_combined() {
     local combined_output
-    combined_output="$({
-        __git_prompt_git status --porcelain -b 2>/dev/null
-        print -r $'\x00'
-        __git_prompt_git stash list -1 --date=unix --format='%ct%x1f%gs' 2>/dev/null
-    })" || return 1
+    if [[ -n "$PROMPT_GIT_STASH_CHECK" ]]; then
+        combined_output="$({
+            __git_prompt_git status --porcelain -b 2>/dev/null
+            print -r $'\x00'
+            __git_prompt_git stash list -1 --date=unix --format='%ct%x1f%gs' 2>/dev/null
+        })" || return 1
+    else
+        combined_output="$(__git_prompt_git status --porcelain -b 2>/dev/null)" || return 1
+        combined_output+=$'\x00'
+    fi
     _PROMPT_GIT_COMBINED="${combined_output}"
     # Split once, here, so prompt_git_segment never needs a subshell.
     _PROMPT_GIT_STATUS="${_PROMPT_GIT_COMBINED%%$'\x00'*}"

@@ -27,12 +27,7 @@ rex.bind("alt+8", "client.tab.goto", { index = 8 })
 rex.bind("alt+9", "client.tab.goto", { index = 9 })
 rex.bind("cmd+r", "client.tab.rename")
 rex.bind("ctrl+space>r", "pane.rename")
--- rex.bind("cmd+w", "client.tab.close")
-rex.bind("ctrl+space>v", "pane.split", { direction = "right" })
-rex.bind("ctrl+space>s", "pane.split", { direction = "down" })
-rex.bind("cmd+s", "pane.split", { direction = "down" })
-rex.bind("ctrl+space>-", "pane.split", { direction = "down" })
-rex.bind("ctrl+space>x", "pane.close")
+rex.bind("cmd+w", "pane.close")
 rex.bind("alt+z", "pane.zoom")
 rex.bind("ctrl+space>shift+h", "client.tab.move", { direction = "backward" })
 rex.bind("ctrl+space>shift+l", "client.tab.move", { direction = "forward" })
@@ -85,16 +80,13 @@ end
 rex.bind("ctrl+d", "smart_scroll", { key = "ctrl+d" })
 rex.bind("ctrl+u", "smart_scroll", { key = "ctrl+u" })
 
+-- No leading escape: buffers commonly bind <Esc> to close (e.g. blame.nvim's
+-- commit view), which would quit the pane before the scroll ever lands.
 rex.action({
 	name = "smart_scroll",
 	title = "Smart Scroll: Terminal/Nvim",
 	run = function(ctx, args)
-		if is_vim(ctx) then
-			rex.client.queue("pane.send_key", { key = "escape" })
-			rex.client.queue("pane.send_key", { key = args.key })
-		else
-			rex.client.queue("pane.send_key", { key = args.key })
-		end
+		rex.client.queue("pane.send_key", { key = args.key })
 	end,
 })
 
@@ -145,7 +137,79 @@ rex.action({
 	end,
 })
 rex.bind("ctrl+space>shift+n", "split_nvim")
-rex.bind("cmd+d", "pane.split", { direction = "right" })
+
+-- Split shortcuts bypass the macOS /usr/bin/login wrapper: it is slow on this
+-- machine (~0.5s) because of the inherited high ulimit -n. Launching zsh -il
+-- directly keeps login + interactive startup files without the wrapper.
+rex.action({
+	name = "split_shell",
+	title = "Split shell (no macOS login wrapper)",
+	run = function(ctx, args)
+		return checked(rex.session.new_split({
+			session_id = ctx.session_id,
+			anchor_id = ctx.block_id,
+			direction = args.direction,
+			side = "after",
+			focus = true,
+			layout = rex.layout.block({
+				flavor = terminal .. ".shell",
+				options = {
+					shell = "none",
+					login = false,
+					command = { "/bin/zsh", "-il" },
+					cwd = pane_cwd(ctx),
+				},
+			}),
+		}))
+	end,
+})
+rex.bind("cmd+d", "split_shell", { direction = "horizontal" })
+rex.bind("cmd+enter", "split_shell", { direction = "vertical" })
+rex.bind("ctrl+space>v", "split_shell", { direction = "horizontal" })
+rex.bind("cmd+s", "split_shell", { direction = "vertical" })
+rex.bind("ctrl+space>s", "split_shell", { direction = "vertical" })
+rex.bind("ctrl+space>-", "split_shell", { direction = "vertical" })
+
+-- cmd+w: close the focused pane; close the whole tab only when it is the
+-- last tiled pane. NOTE: if the Rex app's own shortcut settings record
+-- "Close Tab" = ⌘W, clear it there — app-recorded shortcuts override config.
+rex.action({
+	name = "smart_close",
+	title = "Close pane, or tab if it's the last pane",
+	run = function(ctx)
+		local view = rex.session.view({ session_id = ctx.session_id })
+		local panes, window_id = 0, nil
+		for _, window in ipairs(view and view.windows or {}) do
+			local in_window = false
+			for _, layer in ipairs(window.layers or {}) do
+				for _, block in ipairs(layer.blocks or {}) do
+					if block.block_id == ctx.block_id then
+						in_window = true
+					end
+					if layer.kind == "tiled" then
+						panes = panes + 1
+					end
+				end
+			end
+			if in_window then
+				window_id = window.window_id
+				break
+			end
+		end
+		if panes > 1 and window_id then
+			-- Close just the focused pane, server-side.
+			rex.call("block.close", { session_id = ctx.session_id, block_id = ctx.block_id })
+		elseif window_id then
+			-- Last pane: close the tab, undoable from the app.
+			rex.session.close_window({
+				session_id = ctx.session_id,
+				window_id = window_id,
+				undoable_for_secs = 10,
+			})
+		end
+	end,
+})
+rex.bind("cmd+w", "smart_close")
 
 -- Shared zoxide picker logic: returns selected directory or nil.
 local function pick_zoxide(ctx)
@@ -452,15 +516,6 @@ local launchers = {
 		height = 0.65,
 	},
 	{
-		name = "launch_pr_review",
-		key = "ctrl+space>shift+g",
-		title = "open gh review",
-		shell_command = "exec ~/.local/bin/gh-pr-dash",
-		temporary = true,
-		width = 1.0,
-		height = 1.0,
-	},
-	{
 		name = "launch_lazygit",
 		key = "cmd+g",
 		title = "open lazyzgit",
@@ -479,9 +534,9 @@ local launchers = {
 		height = 0.5,
 	},
 	{
-		name = "launch_confluence",
+		name = "launch_docs",
 		key = "ctrl+space>ctrl+c",
-		title = "open confluence docs",
+		title = "open docs",
 		shell_command = "exec fluence pick",
 		temporary = true,
 		width = 0.75,

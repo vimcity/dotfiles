@@ -27,15 +27,6 @@ return {
     opts = function()
       return {
         adapters = {
-          copilot = function()
-            return require("codecompanion.adapters").extend("copilot", {
-              schema = {
-                model = {
-                  default = "claude-3.5-sonnet",
-                },
-              },
-            })
-          end,
           http = {
             splash = function()
               return require("codecompanion.adapters").extend("openai_compatible", {
@@ -57,9 +48,9 @@ return {
           },
         },
         interactions = {
-          chat = { adapter = env("USE_COPILOT", "splash") },
-          inline = { adapter = env("USE_COPILOT", "splash") },
-          cmd = { adapter = env("USE_COPILOT", "splash") },
+          chat = { adapter = "splash" },
+          inline = { adapter = "splash" },
+          cmd = { adapter = "splash" },
         },
         display = {
           chat = {

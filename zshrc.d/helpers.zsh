@@ -1,6 +1,24 @@
 export ATUIN_SEARCH_MODE=fuzzy
 export ATUIN_FILTER_MODE=global
-eval "$(atuin init zsh --disable-up-arrow)" 2>/dev/null
+# `tool init` forks a subprocess per shell (~30ms each). Cache the output and
+# regenerate only when the tool binary is newer than the cache (i.e. upgraded).
+_cached_tool_init() {
+  local tool="$1"; shift
+  local bin cache
+  bin="$(command -v "$tool")" || return 0
+  cache="$HOME/.cache/zsh/init-$tool.zsh"
+  if [[ ! -s "$cache" || "$bin" -nt "$cache" ]]; then
+    mkdir -p "$HOME/.cache/zsh"
+    if "$@" > "$cache.tmp" 2>/dev/null; then
+      mv -f "$cache.tmp" "$cache"
+    else
+      rm -f "$cache.tmp"
+      return 1
+    fi
+  fi
+  source "$cache"
+}
+_cached_tool_init atuin atuin init zsh --disable-up-arrow
 alias ahl="atuin history list"
 alias cat=bat
 alias zz="z"
@@ -38,9 +56,9 @@ alias pipr="pip install -r requirements.txt"
 alias vnvinit="python -m venv venv"
 alias vnva="source venv/bin/activate"
 alias python=python3
-eval "$(zoxide init zsh)"
+_cached_tool_init zoxide zoxide init zsh
 if command -v wt >/dev/null 2>&1; then
-    eval "$(wt config shell init zsh)"
+    _cached_tool_init wt wt config shell init zsh
 fi
 export FZF_DEFAULT_OPTS='--height 50% --layout=reverse --border --inline-info --color=fg:#c6d0f5,bg:#303446,fg+:#f2f2f2,bg+:#414559,hl:#8caaee,hl+:#ca9ee6,info:#a5adce,prompt:#ca9ee6,query:#c6d0f5,pointer:#f2d5cf,marker:#a6d189,spinner:#f4b8e4,header:#8caaee,border:#51576d,separator:#51576d,gutter:#303446,scrollbar:#51576d,preview-fg:#c6d0f5,preview-bg:#303446,disabled:#6c7086'
 export FZF_PREVIEW_WINDOW='right:50%'
