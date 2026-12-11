@@ -4,7 +4,6 @@ rex.bind("alt+e", "client.sidebar.toggle")
 rex.bind("ctrl+space>q", "session.switch")
 rex.bind("ctrl+space>h", "session.collapse")
 rex.bind("ctrl+space>ctrl+h", "session.collapse_others")
-rex.bind("ctrl+space>c", "client.tab.new")
 rex.bind("alt+h", "session.previous")
 rex.bind("alt+l", "session.next")
 rex.bind("ctrl+space>1", "client.tab.goto", { index = 1 })
@@ -27,7 +26,6 @@ rex.bind("alt+8", "client.tab.goto", { index = 8 })
 rex.bind("alt+9", "client.tab.goto", { index = 9 })
 rex.bind("cmd+r", "client.tab.rename")
 rex.bind("ctrl+space>r", "pane.rename")
-rex.bind("cmd+w", "pane.close")
 rex.bind("alt+z", "pane.zoom")
 rex.bind("ctrl+space>shift+h", "client.tab.move", { direction = "backward" })
 rex.bind("ctrl+space>shift+l", "client.tab.move", { direction = "forward" })
@@ -37,12 +35,10 @@ rex.bind("alt+k", "client.tab.previous")
 rex.bind("alt+j", "client.tab.next")
 rex.bind("ctrl+space>ctrl+space", "pane.send_key", { key = "ctrl+space" })
 
-rex.action({
-	name = "ignore_split_shortcut",
-	title = "Disable Shift Command D Split",
-	run = function() end,
-})
-rex.bind("shift+cmd+d", "ignore_split_shortcut")
+-- Shift-Cmd-D is Rex's built-in down split. Take the key away rather than
+-- swallowing it with a no-op action; the binding then lives in the dotfiles
+-- instead of in each machine's app settings.
+rex.unbind("shift+cmd+d")
 rex.bind("ctrl+space>f", "pane.float")
 local function is_vim(ctx)
 	local process = rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id })
@@ -114,6 +110,24 @@ local function pane_cwd(ctx)
 	return cwd
 end
 
+-- Locate the window and layer that hold a block. A block lives in a tiled layer
+-- or in its own floating layer, which decides how cmd+w should close it.
+local function find_layer(view, block_id)
+	for _, window in ipairs(view and view.windows or {}) do
+		for _, layer in ipairs(window.layers or {}) do
+			for _, block in ipairs(layer.blocks or {}) do
+				if block.block_id == block_id then
+					return window, layer
+				end
+			end
+		end
+	end
+end
+
+-- new_window's focus = true already sets the session's active_window_id, which is
+-- what the client renders. Do not queue session.select here: it re-selects the
+-- session and can pull focus back. split_shell relies on focus = true alone and
+-- focuses correctly, so new_tab matches it.
 rex.action({
 	name = "split_nvim",
 	title = "Split pane and open nvim",
@@ -163,8 +177,38 @@ rex.action({
 		}))
 	end,
 })
+-- New tabs use the same login-wrapper bypass as splits; the built-in
+-- client.tab.new still goes through /usr/bin/login.
+rex.action({
+	name = "new_tab",
+	title = "New tab (no macOS login wrapper)",
+	run = function(ctx)
+		-- TEMP DIAGNOSTIC: proves whether a keypress reaches this action.
+		rex.log("warn", "new_tab: invoked from block " .. tostring(ctx.block_id))
+		local window = checked(rex.session.new_window({
+			session_id = ctx.session_id,
+			layout = rex.layout.block({
+				flavor = terminal .. ".shell",
+				options = {
+					shell = "none",
+					login = false,
+					command = { "/bin/zsh", "-il" },
+					cwd = pane_cwd(ctx),
+				},
+			}),
+			focus = true,
+		}))
+		return window
+	end,
+})
+rex.bind("ctrl+space>c", "new_tab")
+-- Cmd-T is the app's built-in New Tab, which uses the default login flavor.
+rex.bind("cmd+t", "new_tab")
+
 rex.bind("cmd+d", "split_shell", { direction = "horizontal" })
-rex.bind("cmd+enter", "split_shell", { direction = "vertical" })
+-- Best-fit split, Rex's own action. Commit 2b4a62b replaced this with a forced
+-- direction; best-fit is what this key did before that.
+rex.bind("cmd+enter", "pane.split.auto")
 rex.bind("ctrl+space>v", "split_shell", { direction = "horizontal" })
 rex.bind("cmd+s", "split_shell", { direction = "vertical" })
 rex.bind("ctrl+space>s", "split_shell", { direction = "vertical" })
@@ -175,35 +219,42 @@ rex.bind("ctrl+space>-", "split_shell", { direction = "vertical" })
 -- "Close Tab" = ⌘W, clear it there — app-recorded shortcuts override config.
 rex.action({
 	name = "smart_close",
-	title = "Close pane, or tab if it's the last pane",
+	title = "Close pane, popup, or tab if it's the last pane",
 	run = function(ctx)
 		local view = rex.session.view({ session_id = ctx.session_id })
-		local panes, window_id = 0, nil
-		for _, window in ipairs(view and view.windows or {}) do
-			local in_window = false
-			for _, layer in ipairs(window.layers or {}) do
-				for _, block in ipairs(layer.blocks or {}) do
-					if block.block_id == ctx.block_id then
-						in_window = true
-					end
-					if layer.kind == "tiled" then
-						panes = panes + 1
-					end
-				end
+		local window, layer = find_layer(view, ctx.block_id)
+		if not layer then
+			return
+		end
+
+		local blocks = layer.blocks or {}
+		if layer.kind ~= "tiled" then
+			-- Floating popup: close it without touching the tab behind it.
+			if #blocks > 1 then
+				rex.call("block.close", { session_id = ctx.session_id, block_id = ctx.block_id })
+			else
+				rex.session.close_layer({
+					session_id = ctx.session_id,
+					layer_id = layer.layer_id,
+				})
 			end
-			if in_window then
-				window_id = window.window_id
-				break
+			return
+		end
+
+		-- Count only this window's tiled panes; other tabs are irrelevant.
+		local panes = 0
+		for _, tiled in ipairs(window.layers or {}) do
+			if tiled.kind == "tiled" then
+				panes = panes + #(tiled.blocks or {})
 			end
 		end
-		if panes > 1 and window_id then
-			-- Close just the focused pane, server-side.
+
+		if panes > 1 then
 			rex.call("block.close", { session_id = ctx.session_id, block_id = ctx.block_id })
-		elseif window_id then
-			-- Last pane: close the tab, undoable from the app.
+		else
 			rex.session.close_window({
 				session_id = ctx.session_id,
-				window_id = window_id,
+				window_id = window.window_id,
 				undoable_for_secs = 10,
 			})
 		end
@@ -460,11 +511,6 @@ local function launch(ctx, item)
 		layout = layout,
 		focus = true,
 	}))
-	rex.client.queue("session.select", {
-		session_id = ctx.session_id,
-		window_id = window.window_id,
-	})
-	rex.client.queue("client.tab.goto", { index = -1 })
 	return window
 end
 
@@ -489,10 +535,10 @@ local launchers = {
 		height = 1,
 	},
 	{
-		name = "launch_splunk",
+		name = "launch_slk",
 		key = "ctrl+space>shift+s",
-		title = "start lazy splunk tui",
-		shell_command = "exec ~/.local/bin/lzk",
+		title = "start slk",
+		shell_command = "exec ~/.local/bin/slk",
 		temporary = true,
 		width = 0.85,
 		height = 0.8,
@@ -614,8 +660,8 @@ local launchers = {
 		title = "open btop",
 		shell_command = 'exec "${BTOP_BIN:-/opt/homebrew/bin/btop}"',
 		temporary = true,
-		width = 0.8,
-		height = 0.8,
+		width = 1.0,
+		height = 1.0,
 	},
 	{
 		name = "launch_yazi",
