@@ -3,6 +3,7 @@ keymap:
   expand-section: space
   toggle-collection: ctrl+b,ctrl+h
   search-requests: ctrl+f,f2
+  open-in-editor: ctrl+g
   quit: ctrl+q,ctrl+c
 theme: dracula-frappe
 # animation: full
