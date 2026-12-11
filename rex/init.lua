@@ -124,10 +124,6 @@ local function find_layer(view, block_id)
 	end
 end
 
--- new_window's focus = true already sets the session's active_window_id, which is
--- what the client renders. Do not queue session.select here: it re-selects the
--- session and can pull focus back. split_shell relies on focus = true alone and
--- focuses correctly, so new_tab matches it.
 rex.action({
 	name = "split_nvim",
 	title = "Split pane and open nvim",
@@ -159,10 +155,21 @@ rex.action({
 	name = "split_shell",
 	title = "Split shell (no macOS login wrapper)",
 	run = function(ctx, args)
+		local direction = args.direction
+		if direction == "auto" then
+			local size = rex.block.call(terminal, "size", { block_id = ctx.block_id })
+			if not size or not size.columns or not size.rows then
+				return rex.client.queue("pane.split.auto")
+			end
+			-- Prefer proportions suited to reading text, not square panes.
+			local width = size.columns / 80
+			local height = size.rows / 24
+			direction = width >= height and "horizontal" or "vertical"
+		end
 		return checked(rex.session.new_split({
 			session_id = ctx.session_id,
 			anchor_id = ctx.block_id,
-			direction = args.direction,
+			direction = direction,
 			side = "after",
 			focus = true,
 			layout = rex.layout.block({
@@ -177,38 +184,11 @@ rex.action({
 		}))
 	end,
 })
--- New tabs use the same login-wrapper bypass as splits; the built-in
--- client.tab.new still goes through /usr/bin/login.
-rex.action({
-	name = "new_tab",
-	title = "New tab (no macOS login wrapper)",
-	run = function(ctx)
-		-- TEMP DIAGNOSTIC: proves whether a keypress reaches this action.
-		rex.log("warn", "new_tab: invoked from block " .. tostring(ctx.block_id))
-		local window = checked(rex.session.new_window({
-			session_id = ctx.session_id,
-			layout = rex.layout.block({
-				flavor = terminal .. ".shell",
-				options = {
-					shell = "none",
-					login = false,
-					command = { "/bin/zsh", "-il" },
-					cwd = pane_cwd(ctx),
-				},
-			}),
-			focus = true,
-		}))
-		return window
-	end,
-})
-rex.bind("ctrl+space>c", "new_tab")
--- Cmd-T is the app's built-in New Tab, which uses the default login flavor.
-rex.bind("cmd+t", "new_tab")
+-- Native tab creation selects the new tab in the app.
+rex.bind("ctrl+space>c", "client.tab.new")
 
 rex.bind("cmd+d", "split_shell", { direction = "horizontal" })
--- Best-fit split, Rex's own action. Commit 2b4a62b replaced this with a forced
--- direction; best-fit is what this key did before that.
-rex.bind("cmd+enter", "pane.split.auto")
+rex.bind("cmd+enter", "split_shell", { direction = "auto" })
 rex.bind("ctrl+space>v", "split_shell", { direction = "horizontal" })
 rex.bind("cmd+s", "split_shell", { direction = "vertical" })
 rex.bind("ctrl+space>s", "split_shell", { direction = "vertical" })
@@ -514,6 +494,83 @@ local function launch(ctx, item)
 	return window
 end
 
+rex.action({
+	name = "launch_popup_prs",
+	title = "PRs: Find and review…",
+	run = function(ctx)
+		local query
+		local function prompt(fn, options)
+			local value, why, detail = fn(options)
+			if value == nil and why ~= "cancelled" then
+				error("PR picker: " .. tostring(detail or why), 0)
+			end
+			return value
+		end
+		while true do
+			local rows, seen = {}, {}
+			local searches = query and { query } or { "--author=@me", "--review-requested=@me", "--commenter=@me" }
+			for _, search in ipairs(searches) do
+				local argv = {
+					"gh", "search", "prs", "--state=open", "--sort=updated", "--limit=100",
+					"--json=number,title,url,author,updatedAt",
+				}
+				if query then table.insert(argv, "--") end
+				table.insert(argv, search)
+				local result, err = rex.exec(argv, {
+					env = { PATH = "/opt/homebrew/bin:/usr/local/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin") },
+					timeout = 20,
+				})
+				if not result or not result.ok then
+					error("PR search failed: " .. tostring(err or result.stderr), 0)
+				end
+				for _, pr in ipairs(checked(rex.json.decode(result.stdout))) do
+					if not seen[pr.url] then
+						seen[pr.url] = pr
+						table.insert(rows, pr)
+					end
+				end
+			end
+			table.sort(rows, function(a, b) return a.updatedAt > b.updatedAt end)
+			local items = {}
+			for _, pr in ipairs(rows) do
+				local repo = pr.url:match("^https://[^/]+/(.-)/pull/%d+$") or pr.url
+				table.insert(items, {
+					id = pr.url,
+					title = repo .. " #" .. pr.number .. "  " .. pr.title,
+					subtitle = (pr.author and pr.author.login or "ghost") .. " · " .. pr.updatedAt,
+					icon = "branch",
+				})
+			end
+			table.insert(items, { id = "search", title = "Search GitHub…", subtitle = "Up to 100 PRs per search; narrow with repo:, author:, label: or words", icon = "globe" })
+			local selected = prompt(rex.ui.pick, {
+				title = query and ("PRs · " .. query) or "My PRs · authored / review requested / commented",
+				placeholder = "Type to filter; submit typed text to search GitHub",
+				allow_other = true,
+				items = items,
+			})
+			if selected == nil then return end
+			if selected == "search" then
+				selected = prompt(rex.ui.input, { title = "Search GitHub PRs", value = query or "" })
+				if selected == nil then return end
+				query = selected:match("^%s*(.-)%s*$")
+			elseif type(selected) == "table" then
+				query = selected.text:match("^%s*(.-)%s*$")
+			elseif seen[selected] then
+				local root = os.getenv("PRDESK_ROOT")
+					or ((os.getenv("PROJECTS_DIR") or os.getenv("HOME") .. "/Projects") .. "/tuicr")
+				return launch(ctx, {
+					command = { root .. "/target/release/tuicr", "--no-update-check", "--theme", "catppuccin-frappe", "pr", selected },
+					popup = true,
+					width = 0.95,
+					height = 0.9,
+				})
+			end
+			if query == "" then query = nil end
+		end
+	end,
+})
+rex.bind("ctrl+space>shift+m", "launch_popup_prs")
+
 local launchers = {
 	{
 		name = "launch_popup_shell",
@@ -551,15 +608,6 @@ local launchers = {
 		temporary = true,
 		width = 0.85,
 		height = 0.8,
-	},
-	{
-		name = "launch_popup_prs",
-		key = "ctrl+space>shift+m",
-		title = "review PRs in a floating popup",
-		shell_command = 'cd "${PROJECTS_DIR:-$HOME/Projects}" && exec "$HOME/dotfiles/bin/ghprs" mine',
-		popup = true,
-		width = 0.72,
-		height = 0.65,
 	},
 	{
 		name = "launch_lazygit",
