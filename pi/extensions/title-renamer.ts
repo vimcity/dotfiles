@@ -20,7 +20,7 @@ async function getTitleModel(): Promise<string> {
     return model;
 }
 
-async function generateTitle(text: string, model: string): Promise<string> {
+async function generateTitle(text: string, model: string, baseUrl = SPLASH_URL): Promise<string> {
     const body = JSON.stringify({
         model,
         messages: [
@@ -36,7 +36,7 @@ async function generateTitle(text: string, model: string): Promise<string> {
         chat_template_kwargs: { enable_thinking: false },
     });
 
-    const resp = await fetch(`${SPLASH_URL}/v1/chat/completions`, {
+    const resp = await fetch(`${baseUrl}/v1/chat/completions`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -86,9 +86,15 @@ export default function titleRenamer(pi: ExtensionAPI): void {
 
         void (async () => {
             try {
-                if (!(await isSplashReady())) throw new Error("Splash is unavailable");
-                const model = await getTitleModel();
-                pi.setSessionName(await generateTitle(text, model));
+                if (await isSplashReady()) {
+                    const model = await getTitleModel();
+                    pi.setSessionName(await generateTitle(text, model));
+                } else {
+                    const model = ctx.model;
+                    const baseUrl = model ? ctx.modelRegistry.getProvider(model.provider)?.baseUrl : undefined;
+                    if (!model || !baseUrl) throw new Error("Current model provider has no API base URL");
+                    pi.setSessionName(await generateTitle(text, model.id, baseUrl));
+                }
             } catch (error) {
                 console.error("Session title generation failed:", error);
             }
