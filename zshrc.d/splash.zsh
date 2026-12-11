@@ -1,5 +1,5 @@
 export SPLASH_PORT="${SPLASH_PORT:-8001}"
-export SPLASH_BASE_URL="${SPLASH_BASE_URL:-http://127.0.0.1:$SPLASH_PORT}"
+export SPLASH_BASE_URL="${SPLASH_BASE_URL:-http://localhost:$SPLASH_PORT}"
 export SPLASH_MODEL="${SPLASH_MODEL:-unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}"
 IFS= read -r SPLASH_API_KEY < "$HOME/.config/splash/api-key"
 export SPLASH_API_KEY
