@@ -10,6 +10,7 @@ return {
         vim.api.nvim_set_hl(0, "DotfilesLualineGitBranch", { fg = palette.mauve, bold = true })
         vim.api.nvim_set_hl(0, "DotfilesLualineProjLine", { fg = palette.blue, italic = true })
         vim.api.nvim_set_hl(0, "DotfilesLualineBranchProjSep", { fg = palette.overlay0 })
+        vim.api.nvim_set_hl(0, "DotfilesLualineLspLoading", { fg = palette.yellow, bold = true })
       end
 
       define_lualine_accent_highlights()
@@ -92,8 +93,62 @@ return {
         },
       }
 
+      -- LSP loading indicator (mainly jdtls): yellow "<name> <spinner>" while the
+      -- server reports progress, hidden otherwise. A timer keeps the spinner
+      -- animating smoothly between LspProgress events.
+      local lsp_spinner = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
+      local lsp_work = {} -- client_id -> number of in-flight progress reports
+
+      vim.api.nvim_create_autocmd("LspProgress", {
+        group = vim.api.nvim_create_augroup("DotfilesLspStatus", { clear = true }),
+        callback = function(event)
+          local kind = event.data.params.value.kind
+          local work = lsp_work[event.data.client_id] or 0
+          local change = kind == "begin" and 1 or (kind == "end" and -1 or 0)
+          lsp_work[event.data.client_id] = math.max(work + change, 0)
+        end,
+      })
+      vim.api.nvim_create_autocmd("LspDetach", {
+        group = vim.api.nvim_create_augroup("DotfilesLspStatus", { clear = false }),
+        callback = function(event)
+          lsp_work[event.data.id] = nil
+        end,
+      })
+
+      local any_lsp_busy = function()
+        for _, work in pairs(lsp_work) do
+          if work > 0 then
+            return true
+          end
+        end
+        return false
+      end
+
+      local lsp_timer = vim.uv.new_timer()
+      lsp_timer:start(200, 100, vim.schedule_wrap(function()
+        if any_lsp_busy() then
+          require("lualine").refresh()
+        end
+      end))
+
+      local function lsp_loading_status()
+        local get_clients = vim.lsp.get_clients or vim.lsp.get_active_clients
+        local clients = get_clients({ bufnr = vim.api.nvim_get_current_buf() })
+        if #clients == 0 or not any_lsp_busy() then
+          return ""
+        end
+        local frame = math.floor((vim.uv or vim.loop).hrtime() / 8e7) % #lsp_spinner + 1
+        local parts = {}
+        for _, client in ipairs(clients) do
+          if (lsp_work[client.id] or 0) > 0 then
+            table.insert(parts, "%#DotfilesLualineLspLoading#" .. client.name .. " " .. lsp_spinner[frame] .. "%*")
+          end
+        end
+        return table.concat(parts, "  ")
+      end
+
       opts.sections.lualine_x = {
-        { "lsp_status" },
+        { lsp_loading_status, cond = function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end },
         {
           require("lazy.status").updates,
           cond = require("lazy.status").has_updates,
