@@ -19,3 +19,20 @@ vim.g.autoformat = true
 
 -- Class/symbol breadcrumbs in the statusline (trouble.nvim); prefer full file path instead.
 vim.g.trouble_lualine = false
+
+-- Terminal title so Rex pane/tab headers name the open file instead of just "NeoVim".
+-- Rex's program detection still supplies the icon; this only changes the label.
+vim.opt.title = true
+
+vim.api.nvim_create_autocmd({ "DirChanged", "BufFilePost", "BufEnter", "VimResume" }, {
+  desc = "Name the terminal title after the open file",
+  callback = function()
+    -- Plugins name scratch buffers after a URI scheme (mini.icons uses
+    -- "miniicons://2/..."); fall back to the directory for anything not a real file.
+    local path = vim.fn.expand("%:p")
+    if vim.bo.buftype ~= "" or path:find("://", 1, true) then
+      path = vim.fn.getcwd()
+    end
+    vim.o.titlestring = vim.fn.fnamemodify(path, ":~")
+  end,
+})
