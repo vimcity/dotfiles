@@ -4,10 +4,15 @@ return {
   dependencies = {
     {
       'rawnly/smart-splits-backend-rex',
-      opts = {
-        -- bin = 'rex',     -- name or path of the rex executable
-        -- timeout = 2000,  -- ms to wait for a rex command
-      },
+      opts = {},
+      config = function(_, opts)
+        local rex = require('smart-splits-backend-rex.rex')
+        -- Rex resolves the session from the pane ID; REX_SESSION is optional.
+        rex.in_rex = function()
+          return vim.env.REX_BLOCK ~= nil and vim.env.REX_BLOCK ~= ''
+        end
+        require('smart-splits-backend-rex').setup(opts)
+      end,
     },
   },
   opts = {

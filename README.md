@@ -23,10 +23,12 @@ The Pi checkpoint hook compares worktree contents before Pi starts and after the
 
 ```sh
 cd ~/dotfiles
-./install.sh
+bin/dotfiles-packages plan base
 ```
 
-The installer links supported configurations and installs Oh My Zsh plugins. It changes the local machine; review `install.sh` before running it.
+Package intent lives in `packages.json`; `bin/dotfiles-packages` previews platform-specific package commands by default. Use its explicit `apply` action only after reviewing the plan. It does not run system upgrades or install every app present on another machine.
+
+`./install.sh` is the older configuration-linking/bootstrap script for macOS and Debian/Ubuntu. It is not supported on Arch/Andromarchy and may replace configuration paths. Read `docs/portability.md` before applying profiles or linking dotfiles on another system.
 
 ## Configuration map
 

@@ -15,6 +15,8 @@ c.session.lazy_restore = True
 c.qt.workarounds.remove_service_workers = True
 # macOS/Qt 6.11: clicking certain in-page links crashes in QAccessible (#8971, #8797).
 c.qt.workarounds.disable_accessibility = "always"
+# OpenGL avoided the long Metal frame stalls measured on this Mac (2026-11-29).
+c.qt.environ["QSG_RHI_BACKEND"] = "opengl"
 # c.content.tab_discard = True
 c.window.hide_decoration = True
 # Enable translucent window background so rgba() on tabs actually shows transparency
@@ -44,7 +46,7 @@ c.content.pdfjs = True
 
 # Ask sites for their native dark theme, then apply Chromium's dark filter everywhere.
 # c.colors.webpage.preferred_color_scheme = "dark"
-# c.colors.webpage.darkmode.enabled = false 
+# c.colors.webpage.darkmode.enabled = false
 # c.colors.webpage.darkmode.policy.page = "always"
 # c.colors.webpage.darkmode.policy.images = "smart"
 # c.colors.webpage.darkmode.algorithm = "lightness-cielab"
@@ -160,7 +162,7 @@ c.hints.selectors["all"].append("label")
 c.hints.selectors["all"].append("[role='checkbox']")
 c.hints.selectors["all"].append("[role='radio']")
 # Make hint labels easier to type and more predictable.
-c.hints.uppercase = True
+c.hints.uppercase = False
 c.hints.scatter = True
 # Full alphabet for hints: 26 letters = 676 two-letter combinations (26×26)
 c.hints.chars = "abcdefghijklmnopqrstuvwxyz"
@@ -190,6 +192,16 @@ config.bind("x", "tab-close;; session-save --force main")
 # Quickmark helper keybinds (prefill command line).
 config.bind(",m", "cmd-set-text -s :quickmark-load ")
 config.bind(",M", "cmd-set-text -s :quickmark-load -t ")
+
+# Tinycast handles these Raycast extension links; vault access stays outside qutebrowser.
+config.bind(
+    ",p",
+    "spawn /usr/bin/open raycast://extensions/jomifepe/bitwarden/search-touch-id?fallbackText={url:host}",
+)
+config.bind(
+    ",P",
+    "spawn /usr/bin/open raycast://extensions/jomifepe/bitwarden/search?fallbackText={url:host}",
+)
 
 config.bind(",h", "config-cycle tabs.show never multiple")
 

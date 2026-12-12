@@ -17,6 +17,22 @@ Use `org-task` from PATH. Read `org-task --help` and the source repository's `wo
 - Prefer one Org heading/document as both task and handoff. Existing Markdown remains valid linked context; no wholesale migration.
 - Use TODO, PROGRESS, WAIT, REVIEW and DONE. Scheduling is separate. WAIT means an actual dependency or decision, not merely "not doing this today". Deprioritized work returns to TODO. The user deletes or archives cancelled work.
 
+## Decision support without automatic authority
+
+Use the current conversation model for occasional interpretation first; do not add a decision-model call to every action. Read only the supplied task/dump and specifically related candidates. Rules and exact IDs/paths take precedence over model ranking.
+
+Useful bounded decisions:
+- Capture routing: suggest an existing outcome or a new independent parent; give the exact Org heading/file and the reason. Distinguish a project from a reference note.
+- Duplicate detection: propose related headings and what differs; do not merge or delete from similarity alone.
+- Next-action grooming: suggest one concrete next action and any actual prerequisite. Do not invent deadlines or treat deprioritization as WAIT.
+- Review triage: surface unanswered questions, stale evidence, or a missing acceptance check. Process exit and agent confidence do not establish readiness.
+- Session resolution: rank a small set of known native references when exact matching is inconclusive. Ask before changing workspace or resuming a different conversation.
+- Presentation routing: choose brief, thought map, or readable document in the same response; this does not require another model endpoint.
+
+For each proposal provide the candidate reference, recommendation, supporting evidence, and consequential uncertainty. Say “no suitable candidate” instead of fabricating a match. Show a small preview, not a vault-wide rewrite. Scheduling, merging, dispatch, archive/delete, and permission changes require authorization for that action; only the human accepts DONE.
+
+A dedicated classifier can be evaluated later against a labeled set of these decisions, with abstention and disagreement checks. Its output remains a proposal passed through deterministic validation and explicit authority—not an automatically executable command. Do not provision credentials or start a service merely to make this skill work.
+
 ## Delegate explicitly
 
 - Resolve repository/workspace from links and current state; ask only for consequential ambiguity. Never guess the working directory from an unrelated shell cwd.
