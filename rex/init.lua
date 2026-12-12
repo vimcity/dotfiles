@@ -494,9 +494,53 @@ local function launch(ctx, item)
 	return window
 end
 
+local PR_HOME = os.getenv("HOME") or ""
+local PR_CACHE = os.getenv("PR_NOTIFY_CACHE") or (PR_HOME .. "/.cache/pr-notify/inbox.json")
+local PR_NOTIFY_BIN = os.getenv("PR_NOTIFY_BIN") or (PR_HOME .. "/dotfiles/bin/pr-notify")
+local PR_STALE_SECS = tonumber(os.getenv("PR_NOTIFY_STALE") or 900)
+local PR_SCOPE_LABELS = { authored = "mine", review = "review", participating = "commented" }
+local pr_exec_path = (PR_HOME .. "/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin")
+
+local function read_pr_cache()
+	local file = io.open(PR_CACHE, "r")
+	if not file then return nil end
+	local text = file:read("*a")
+	file:close()
+	local ok, data = pcall(rex.json.decode, text)
+	if not ok or type(data) ~= "table" or type(data.items) ~= "table" then return nil end
+	return data
+end
+
+local function refresh_pr_cache()
+	return pcall(function()
+		rex.exec.start({ PR_NOTIFY_BIN, "fetch" }, { env = { PATH = pr_exec_path }, detach = true })
+	end)
+end
+
+local function pr_age(iso)
+	local y, m, d, h, mi, s = tostring(iso):match("(%d+)-(%d+)-(%d+)[T ](%d+):(%d+):(%d+)")
+	if not y then return "?" end
+	local epoch = os.time({ year = y, month = m, day = d, hour = h, min = mi, sec = s })
+	local age = os.time(os.date("!*t")) - epoch
+	if age < 0 then age = 0 end
+	if age < 3600 then return math.floor(age / 60) .. "m" end
+	if age < 86400 then return math.floor(age / 3600) .. "h" end
+	if age < 604800 then return math.floor(age / 86400) .. "d" end
+	return math.floor(age / 604800) .. "w"
+end
+
+local function pr_tuicr()
+	local installed = PR_HOME .. "/.local/bin/tuicr"
+	local file = io.open(installed, "r")
+	if file then file:close() return installed end
+	local root = os.getenv("PRDESK_ROOT")
+		or ((os.getenv("PROJECTS_DIR") or (PR_HOME .. "/Projects")) .. "/tuicr-desk")
+	return root .. "/target/release/tuicr"
+end
+
 rex.action({
 	name = "launch_popup_prs",
-	title = "PRs: Find and review…",
+	title = "PRs: inbox and review…",
 	run = function(ctx)
 		local query
 		local function prompt(fn, options)
@@ -507,59 +551,52 @@ rex.action({
 			return value
 		end
 		while true do
-			local rows, seen = {}, {}
-			local searches = query and { query } or { "--author=@me", "--review-requested=@me", "--commenter=@me" }
-			for _, search in ipairs(searches) do
-				local argv = {
-					"gh", "search", "prs", "--state=open", "--sort=updated", "--limit=100",
-					"--json=number,title,url,author,updatedAt",
-				}
-				if query then table.insert(argv, "--") end
-				table.insert(argv, search)
-				local result, err = rex.exec(argv, {
-					env = { PATH = "/opt/homebrew/bin:/usr/local/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin") },
-					timeout = 20,
-				})
-				if not result or not result.ok then
-					error("PR search failed: " .. tostring(err or result.stderr), 0)
-				end
-				for _, pr in ipairs(checked(rex.json.decode(result.stdout))) do
-					if not seen[pr.url] then
-						seen[pr.url] = pr
-						table.insert(rows, pr)
-					end
-				end
-			end
-			table.sort(rows, function(a, b) return a.updatedAt > b.updatedAt end)
+			local cache = read_pr_cache()
 			local items = {}
-			for _, pr in ipairs(rows) do
-				local repo = pr.url:match("^https://[^/]+/(.-)/pull/%d+$") or pr.url
-				table.insert(items, {
-					id = pr.url,
-					title = repo .. " #" .. pr.number .. "  " .. pr.title,
-					subtitle = (pr.author and pr.author.login or "ghost") .. " · " .. pr.updatedAt,
-					icon = "branch",
-				})
+			local stale = true
+			if cache then
+				local age = os.time() - (cache.epoch or 0)
+				stale = age > PR_STALE_SECS
+				for _, pr in ipairs(cache.items) do
+					local tags = {}
+					for _, scope in ipairs(pr.scopes or {}) do
+						table.insert(tags, PR_SCOPE_LABELS[scope] or scope)
+					end
+					local state = pr.is_draft and "draft" or (pr.review_decision or "open")
+					table.insert(items, {
+						id = pr.url,
+						title = pr.repo .. " #" .. pr.number .. "  " .. pr.title,
+						subtitle = table.concat(tags, "/") .. " · " .. pr_age(pr.updated_at) .. " · " .. state
+							.. " · " .. (pr.author ~= "" and pr.author or "ghost"),
+						icon = "branch",
+					})
+				end
 			end
-			table.insert(items, { id = "search", title = "Search GitHub…", subtitle = "Up to 100 PRs per search; narrow with repo:, author:, label: or words", icon = "globe" })
+			if not cache or stale then refresh_pr_cache() end
+			table.insert(items, { id = "refresh", title = "Refresh now", subtitle = "pr-notify fetch", icon = "clock" })
+			table.insert(items, { id = "inbox", title = "Open full inbox in prdesk", subtitle = "scopes, filters and background refresh", icon = "document" })
+			table.insert(items, { id = "search", title = "Search GitHub…", subtitle = "narrow with repo:, author:, label: or words", icon = "globe" })
 			local selected = prompt(rex.ui.pick, {
-				title = query and ("PRs · " .. query) or "My PRs · authored / review requested / commented",
-				placeholder = "Type to filter; submit typed text to search GitHub",
+				title = query and ("PRs · " .. query) or "My PRs · mine / review / commented",
+				placeholder = not cache and "No cache yet; fetching…" or (stale and "Refreshing in the background" or "Enter reviews · / filters in prdesk"),
 				allow_other = true,
 				items = items,
 			})
 			if selected == nil then return end
-			if selected == "search" then
+			if selected == "refresh" then
+				local result, err = rex.exec({ PR_NOTIFY_BIN, "fetch" }, { env = { PATH = pr_exec_path }, timeout = 30 })
+				if not result then error("PR refresh failed: " .. tostring(err), 0) end
+			elseif selected == "inbox" then
+				return launch(ctx, { shell_command = "exec prdesk", temporary = true, width = 0.9, height = 0.85 })
+			elseif selected == "search" then
 				selected = prompt(rex.ui.input, { title = "Search GitHub PRs", value = query or "" })
 				if selected == nil then return end
 				query = selected:match("^%s*(.-)%s*$")
 			elseif type(selected) == "table" then
 				query = selected.text:match("^%s*(.-)%s*$")
-			elseif seen[selected] then
-				local root = os.getenv("PRDESK_ROOT")
-					or ((os.getenv("PROJECTS_DIR") or os.getenv("HOME") .. "/Projects") .. "/tuicr")
+			else
 				return launch(ctx, {
-					command = { root .. "/target/release/tuicr", "--no-update-check", "--theme", "catppuccin-frappe", "pr", selected },
+					command = { pr_tuicr(), "--no-update-check", "--theme", "catppuccin-frappe", "pr", selected },
 					popup = true,
 					width = 0.95,
 					height = 0.9,
@@ -570,6 +607,171 @@ rex.action({
 	end,
 })
 rex.bind("ctrl+space>shift+m", "launch_popup_prs")
+
+-- Jira inbox: cache written by jira-notify (LaunchAgent) from the jira-tui
+-- repo; selecting an item marks it read and opens jira-tui on that issue.
+local JIRA_NOTIFY_BIN = os.getenv("JIRA_NOTIFY_BIN") or (PR_HOME .. "/.local/bin/jira-notify")
+local JIRA_NOTIFY_DIR = os.getenv("JIRA_NOTIFY_DIR") or (PR_HOME .. "/.cache/jira-notify")
+local JIRA_INBOX = JIRA_NOTIFY_DIR .. "/inbox.json"
+local JIRA_TUI_BIN = os.getenv("JIRA_TUI_BIN") or (PR_HOME .. "/.local/bin/jira-tui")
+local JIRA_STALE_SECS = tonumber(os.getenv("JIRA_NOTIFY_STALE") or 900)
+local jira_exec_path = (PR_HOME .. "/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin")
+local JIRA_KIND_ICONS = { comment = "document", status = "clock", new = "plus" }
+
+local function read_jira_inbox()
+	local file = io.open(JIRA_INBOX, "r")
+	if not file then return nil end
+	local text = file:read("*a")
+	file:close()
+	local ok, data = pcall(rex.json.decode, text)
+	if not ok or type(data) ~= "table" or type(data.items) ~= "table" then return nil end
+	return data
+end
+
+local function jira_latest_event(item)
+	local latest
+	for _, ev in ipairs(item.events or {}) do
+		if not latest or (ev.at or "") > (latest.at or "") then latest = ev end
+	end
+	return latest
+end
+
+local function jira_unread_count(items)
+	local n = 0
+	for _, item in ipairs(items or {}) do
+		for _, ev in ipairs(item.events or {}) do
+			if not ev.read then n = n + 1 end
+		end
+	end
+	return n
+end
+
+rex.action({
+	name = "launch_popup_jira_inbox",
+	title = "Jira: inbox and issue jump…",
+	run = function(ctx)
+		local function exec_jira(args, timeout)
+			local result, err = rex.exec({ JIRA_NOTIFY_BIN, unpack(args) },
+				{ env = { PATH = jira_exec_path }, timeout = timeout or 30 })
+			if not result or not result.ok then
+				error("jira-notify " .. table.concat(args, " ") .. " failed: "
+					.. tostring((result and result.stderr) or err), 0)
+			end
+			return result.stdout or ""
+		end
+		local function open_issue(key)
+			pcall(exec_jira, { "mark", key })
+			return launch(ctx, {
+				shell_command = 'exec "' .. JIRA_TUI_BIN .. '" --open ' .. key,
+				popup = true, width = 0.9, height = 0.85,
+			})
+		end
+		local function pick_search_results(text)
+			local out = exec_jira({ "search", text, "--json" })
+			local ok, data = pcall(rex.json.decode, out)
+			local results = (ok and type(data) == "table" and data.results) or {}
+			local pick_items = {}
+			for _, r in ipairs(results) do
+				table.insert(pick_items, {
+					id = r.key,
+					title = r.key .. "  " .. (r.summary or ""),
+					subtitle = (r.status or "?") .. " · " .. pr_age(r.updated_at or "")
+						.. (r.assignee and r.assignee ~= "" and (" · @" .. r.assignee) or ""),
+					icon = "document",
+				})
+			end
+			if #pick_items == 0 then
+				rex.log("warn", "jira search found nothing for: " .. text)
+				return nil
+			end
+			local chosen = rex.ui.pick({
+				title = "Jira search · " .. text,
+				placeholder = "Open issue",
+				items = pick_items,
+			})
+			if type(chosen) == "table" then return chosen.id end
+			return nil
+		end
+		while true do
+			local cache = read_jira_inbox()
+			local items = {}
+			local stale, unread = true, 0
+			local sorted = {}
+			if cache then
+				stale = (os.time() - (cache.epoch or 0)) > JIRA_STALE_SECS
+				for _, item in ipairs(cache.items or {}) do
+					local has_unread = false
+					for _, ev in ipairs(item.events or {}) do
+						if not ev.read then has_unread = true end
+					end
+					table.insert(sorted, { item = item, latest = jira_latest_event(item), unread = has_unread })
+				end
+				table.sort(sorted, function(a, b)
+					if a.unread ~= b.unread then return a.unread end
+					return (a.latest and a.latest.at or "") > (b.latest and b.latest.at or "")
+				end)
+				unread = jira_unread_count(cache.items)
+				for _, entry in ipairs(sorted) do
+					local ev, item = entry.latest, entry.item
+					local detail = ""
+					if ev then
+						detail = ev.kind .. (ev.actor and (" from " .. ev.actor) or "")
+						.. (ev.detail and ev.detail ~= "" and (" · " .. ev.detail) or "")
+						.. " · " .. pr_age(ev.at or "")
+					end
+					table.insert(items, {
+						id = item.key,
+						title = (entry.unread and "● " or "   ") .. item.key .. "  " .. (item.summary or ""),
+						subtitle = detail .. " · " .. (item.status or "?") .. " · " .. (item.issue_type or ""),
+						icon = (ev and JIRA_KIND_ICONS[ev.kind]) or "document",
+					})
+				end
+			end
+			table.insert(items, { id = "mark-all", title = "Mark all read", subtitle = "jira-notify mark-all", icon = "document" })
+			table.insert(items, { id = "search", title = "Search issues…", subtitle = "local index with Jira fallback", icon = "globe" })
+			table.insert(items, { id = "refresh", title = "Refresh now", subtitle = "jira-notify fetch", icon = "clock" })
+			table.insert(items, { id = "tui", title = "Open Jira TUI", subtitle = "full inbox and query views", icon = "branch" })
+			local selected = rex.ui.pick({
+				title = unread > 0 and ("Jira · " .. unread .. " unread") or "Jira inbox",
+				placeholder = not cache and "No cache yet; fetching…"
+					or (stale and "Refreshing in the background" or "Enter opens · type a key or search words"),
+				allow_other = true,
+				items = items,
+			})
+			if selected == nil then return end
+			if selected == "mark-all" then
+				exec_jira({ "mark-all" })
+			elseif selected == "refresh" then
+				exec_jira({ "fetch" }, 120)
+			elseif selected == "tui" then
+				return launch(ctx, { shell_command = 'exec "' .. JIRA_TUI_BIN .. '"', temporary = true, width = 0.85, height = 0.8 })
+			elseif selected == "search" then
+				local text = rex.ui.input({ title = "Search Jira", placeholder = "key or title words" })
+				if text then
+					text = text:match("^%s*(.-)%s*$")
+					if text ~= "" then
+						local key = pick_search_results(text)
+						if key then return open_issue(key) end
+					end
+				end
+			elseif type(selected) == "table" then
+				if selected.id and selected.id:match("^%u%u+%-%d+$") then
+					return open_issue(selected.id)
+				end
+				return open_issue(selected.id or selected.text)
+			else
+				local text = selected:match("^%s*(.-)%s*$")
+				if text == "" then return end
+				if text:match("^%u%u+%-%d+$") then
+					return open_issue(text)
+				end
+				local key = pick_search_results(text)
+				if key then return open_issue(key) end
+			end
+		end
+	end,
+})
+rex.bind("ctrl+space>shift+j", "launch_popup_jira_inbox")
 
 local launchers = {
 	{
@@ -751,3 +953,10 @@ for _, item in ipairs(launchers) do
 	})
 	rex.bind(launcher.key, launcher.name)
 end
+
+-- rex-fingers: letter hints over paths, URLs, and hashes
+local fingers_dir = os.getenv("HOME") .. "/.config/rex/plugins/rex-fingers"
+local fingers = dofile(fingers_dir .. "/lua/rex-fingers/init.lua")
+fingers.setup{
+	binary = fingers_dir .. "/bin/rex-fingers",
+}

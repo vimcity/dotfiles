@@ -41,3 +41,5 @@ snacks-diffview/*
 ytui-config/**
 .pi/
 */codex.zsh
+
+slk/config.toml

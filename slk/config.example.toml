@@ -1,0 +1,31 @@
+# Example slk config — copy to config.toml and edit.
+#
+#   cp slk/config.example.toml ~/.config/slk/config.toml
+#
+# config.toml is gitignored on purpose: it holds workspace names and team_id,
+# and slk rewrites version_ts in it on every boot, so tracking it means a dirty
+# tree every launch. Themes under slk/themes/ ARE tracked.
+#
+# Everything here is optional; slk works with no config file at all.
+
+[appearance]
+theme = "Catppuccin Frappé" # default theme; a workspace can override it
+
+[notifications]
+enabled = true
+on_mention = true
+on_dm = true
+on_thread_reply = true
+on_active_channel = true # stay quiet for the channel already on screen
+# Routes notifications through bin/slk-notify, which writes OSC 9/777 to the
+# terminal (rex renders those natively) and falls back to osascript. Sound is
+# SLK_NOTIFY_SOUND, a name in /System/Library/Sounds; "" for silence.
+# Without this line slk uses its own built-in notification and makes no sound.
+notify_command = "$HOME/.local/scripts/slk-notify"
+
+# Per-workspace settings, keyed by a slug you choose:
+#
+# [workspaces.example]
+# team_id = "T01234567"
+# theme = "Slack Warm"   # a built-in, or a file in slk/themes/
+# sidebar_width = 35

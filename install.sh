@@ -10,74 +10,74 @@ IS_MAC=0
 IS_LINUX=0
 
 if [ "$OS" = "Darwin" ]; then
-	IS_MAC=1
+    IS_MAC=1
 elif [ "$OS" = "Linux" ]; then
-	IS_LINUX=1
-	if [ ! -f /etc/os-release ]; then
-		echo "Cannot detect Linux distribution. Exiting."
-		exit 1
-	fi
-	source /etc/os-release
-	if [ "$ID" != "debian" ] && [ "$ID" != "ubuntu" ]; then
-		echo "Unsupported Linux: $PRETTY_NAME. Use Debian or Ubuntu."
-		exit 1
-	fi
+    IS_LINUX=1
+    if [ ! -f /etc/os-release ]; then
+        echo "Cannot detect Linux distribution. Exiting."
+        exit 1
+    fi
+    source /etc/os-release
+    if [ "$ID" != "debian" ] && [ "$ID" != "ubuntu" ]; then
+        echo "Unsupported Linux: $PRETTY_NAME. Use Debian or Ubuntu."
+        exit 1
+    fi
 else
-	echo "Unsupported OS: $OS"
-	exit 1
+    echo "Unsupported OS: $OS"
+    exit 1
 fi
 
 if [ "$IS_LINUX" -eq 1 ] && [ "$EUID" -ne 0 ] && [ -z "${SUDO_USER:-}" ]; then
-	echo "On Linux, run this script with sudo."
-	exit 1
+    echo "On Linux, run this script with sudo."
+    exit 1
 fi
 
 USER_NAME="${SUDO_USER:-$USER}"
 HOME_DIR="$(eval echo "~$USER_NAME")"
 
 if [ "$IS_MAC" -eq 1 ]; then
-	QUTE_CONFIG_DIR="$HOME_DIR/.qutebrowser"
-	QUTE_DATA_DIR="$HOME_DIR/Library/Application Support/qutebrowser"
+    QUTE_CONFIG_DIR="$HOME_DIR/.qutebrowser"
+    QUTE_DATA_DIR="$HOME_DIR/Library/Application Support/qutebrowser"
 else
-	QUTE_CONFIG_DIR="$HOME_DIR/.config/qutebrowser"
-	QUTE_DATA_DIR="$HOME_DIR/.local/share/qutebrowser"
+    QUTE_CONFIG_DIR="$HOME_DIR/.config/qutebrowser"
+    QUTE_DATA_DIR="$HOME_DIR/.local/share/qutebrowser"
 fi
 
 echo "󰒓 Installing dotfiles on $OS..."
 
 remove_if_exists() {
-	if [ -L "$1" ]; then
-		echo "󰔌 Removing existing symlink $1"
-		rm "$1"
-	elif [ -e "$1" ]; then
-		echo "󰆴 Removing existing $1"
-		rm -rf "$1"
-	fi
+    if [ -L "$1" ]; then
+        echo "󰔌 Removing existing symlink $1"
+        rm "$1"
+    elif [ -e "$1" ]; then
+        echo "󰆴 Removing existing $1"
+        rm -rf "$1"
+    fi
 }
 
 run_as_user() {
-	if [ "$IS_MAC" -eq 1 ]; then
-		"$@"
-	else
-		su - "$USER_NAME" -c "$*"
-	fi
+    if [ "$IS_MAC" -eq 1 ]; then
+        "$@"
+    else
+        su - "$USER_NAME" -c "$*"
+    fi
 }
 
 # ============================================================================
 # Oh My Zsh + plugins
 # ============================================================================
 install_ohmyzsh() {
-	local target_home="${1:-$HOME}"
-	if [ ! -d "$target_home/.oh-my-zsh" ]; then
-		echo "󰇚 Installing Oh My Zsh..."
-		if [ "$IS_LINUX" -eq 1 ]; then
-			su - "$USER_NAME" -c 'sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/install.sh)" "" --unattended'
-		else
-			sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-		fi
-	else
-		echo "󰄵 Oh My Zsh already installed"
-	fi
+    local target_home="${1:-$HOME}"
+    if [ ! -d "$target_home/.oh-my-zsh" ]; then
+        echo "󰇚 Installing Oh My Zsh..."
+        if [ "$IS_LINUX" -eq 1 ]; then
+            su - "$USER_NAME" -c 'sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/install.sh)" "" --unattended'
+        else
+            sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+        fi
+    else
+        echo "󰄵 Oh My Zsh already installed"
+    fi
 }
 
 install_ohmyzsh "$HOME_DIR"
@@ -85,14 +85,14 @@ install_ohmyzsh "$HOME_DIR"
 ZSH_CUSTOM="$HOME_DIR/.oh-my-zsh/custom"
 
 install_omz_plugin() {
-	local repo="$1"
-	local dest="$2"
-	if [ ! -d "$dest" ]; then
-		echo "  󰌶 Installing $(basename "$dest")..."
-		run_as_user git clone --depth=1 "https://github.com/$repo" "$dest"
-	else
-		echo "  󰄵 $(basename "$dest") already installed"
-	fi
+    local repo="$1"
+    local dest="$2"
+    if [ ! -d "$dest" ]; then
+        echo "  󰌶 Installing $(basename "$dest")..."
+        run_as_user git clone --depth=1 "https://github.com/$repo" "$dest"
+    else
+        echo "  󰄵 $(basename "$dest") already installed"
+    fi
 }
 
 install_omz_plugin "zsh-users/zsh-autosuggestions" "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
@@ -106,106 +106,106 @@ install_omz_plugin "jeffreytse/zsh-vi-mode" "$ZSH_CUSTOM/plugins/zsh-vi-mode"
 # OS-specific package installation
 # ============================================================================
 if [ "$IS_MAC" -eq 1 ]; then
-	echo "󰌶 Installing macOS tools via Homebrew..."
-	for formula in lazygit lazydocker worktrunk git-delta yt-dlp fzf jq chafa ripgrep fd atuin aria2; do
-		if brew list "$formula" &>/dev/null; then
-			echo "󰄵 $formula already installed"
-		else
-			echo "󰌶 Installing $formula..."
-			brew install "$formula"
-		fi
-	done
+    echo "󰌶 Installing macOS tools via Homebrew..."
+    for formula in lazygit lazydocker worktrunk git-delta yt-dlp fzf jq chafa ripgrep fd atuin aria2; do
+        if brew list "$formula" &>/dev/null; then
+            echo "󰄵 $formula already installed"
+        else
+            echo "󰌶 Installing $formula..."
+            brew install "$formula"
+        fi
+    done
 
 else
-	echo "󰌶 Updating system..."
-	apt-get update
-	apt-get upgrade -y
+    echo "󰌶 Updating system..."
+    apt-get update
+    apt-get upgrade -y
 
-	echo "󰌶 Installing base packages..."
-	BASE_PACKAGES=(
-		openssh-server
-		curl
-		wget
-		git
-		zsh
-		neovim
-		btop
-		ncdu
-		rsync
-		build-essential
-		python3
-		python3-pip
-		python3-venv
-		nodejs
-		npm
-		unzip
-		jq
-		ca-certificates
-		gnupg
-		lsb-release
-		software-properties-common
-		apt-transport-https
-		file
-		xclip
-	)
+    echo "󰌶 Installing base packages..."
+    BASE_PACKAGES=(
+        openssh-server
+        curl
+        wget
+        git
+        zsh
+        neovim
+        btop
+        ncdu
+        rsync
+        build-essential
+        python3
+        python3-pip
+        python3-venv
+        nodejs
+        npm
+        unzip
+        jq
+        ca-certificates
+        gnupg
+        lsb-release
+        software-properties-common
+        apt-transport-https
+        file
+        xclip
+    )
 
-	if [ "$ID" = "ubuntu" ]; then
-		add-apt-repository -y universe
-	fi
+    if [ "$ID" = "ubuntu" ]; then
+        add-apt-repository -y universe
+    fi
 
-	apt-get update
-	apt-get install -y "${BASE_PACKAGES[@]}"
+    apt-get update
+    apt-get install -y "${BASE_PACKAGES[@]}"
 
-	echo "󰌶 Installing modern CLI tools..."
-	MODERN_TOOLS=(
-		atuin
-		bat
-		btop
-		eza
-		fd-find
-		fzf
-		git-delta
-		lazygit
-		lazydocker
-		ripgrep
-		shellcheck
-		yazi
-		zoxide
-		aria2
-	)
+    echo "󰌶 Installing modern CLI tools..."
+    MODERN_TOOLS=(
+        atuin
+        bat
+        btop
+        eza
+        fd-find
+        fzf
+        git-delta
+        lazygit
+        lazydocker
+        ripgrep
+        shellcheck
+        yazi
+        zoxide
+        aria2
+    )
 
-	missing_tools=()
-	for pkg in "${MODERN_TOOLS[@]}"; do
-		if apt-cache show "$pkg" >/dev/null 2>&1; then
-			apt-get install -y "$pkg"
-		else
-			missing_tools+=("$pkg")
-			echo "  $pkg not available in apt, skipping"
-		fi
-	done
+    missing_tools=()
+    for pkg in "${MODERN_TOOLS[@]}"; do
+        if apt-cache show "$pkg" >/dev/null 2>&1; then
+            apt-get install -y "$pkg"
+        else
+            missing_tools+=("$pkg")
+            echo "  $pkg not available in apt, skipping"
+        fi
+    done
 
-	if [ ${#missing_tools[@]} -gt 0 ]; then
-		echo ""
-		echo "Missing tools: ${missing_tools[*]}"
-	fi
+    if [ ${#missing_tools[@]} -gt 0 ]; then
+        echo ""
+        echo "Missing tools: ${missing_tools[*]}"
+    fi
 
-	echo "󰌶 Setting up Linux clipboard wrappers..."
-	mkdir -p "$HOME_DIR/.local/bin"
-	if ! command -v pbcopy >/dev/null 2>&1; then
-		cat >"$HOME_DIR/.local/bin/pbcopy" <<'EOF'
+    echo "󰌶 Setting up Linux clipboard wrappers..."
+    mkdir -p "$HOME_DIR/.local/bin"
+    if ! command -v pbcopy >/dev/null 2>&1; then
+        cat >"$HOME_DIR/.local/bin/pbcopy" <<'EOF'
 #!/bin/sh
 xclip -selection clipboard
 EOF
-		chmod +x "$HOME_DIR/.local/bin/pbcopy"
-	fi
-	if ! command -v pbpaste >/dev/null 2>&1; then
-		cat >"$HOME_DIR/.local/bin/pbpaste" <<'EOF'
+        chmod +x "$HOME_DIR/.local/bin/pbcopy"
+    fi
+    if ! command -v pbpaste >/dev/null 2>&1; then
+        cat >"$HOME_DIR/.local/bin/pbpaste" <<'EOF'
 #!/bin/sh
 xclip -selection clipboard -o
 EOF
-		chmod +x "$HOME_DIR/.local/bin/pbpaste"
-	fi
-	chown -R "$USER_NAME:$USER_NAME" "$HOME_DIR/.local"
+        chmod +x "$HOME_DIR/.local/bin/pbpaste"
+    fi
+    chown -R "$USER_NAME:$USER_NAME" "$HOME_DIR/.local"
 fi
 
 # ============================================================================
@@ -222,26 +222,26 @@ mkdir -p "$HOME_DIR/.config/tailspin"
 mkdir -p "$HOME_DIR/.pi/agent"
 
 if [ "$IS_MAC" -eq 1 ]; then
-	mkdir -p "$HOME_DIR/Library/Application Support/lazygit"
-	mkdir -p "$HOME_DIR/.config/opencode"
-	mkdir -p "$QUTE_CONFIG_DIR"
-	mkdir -p "$QUTE_DATA_DIR/userscripts"
-	mkdir -p "$HOME_DIR/.pi/agent"
+    mkdir -p "$HOME_DIR/Library/Application Support/lazygit"
+    mkdir -p "$HOME_DIR/.config/opencode"
+    mkdir -p "$QUTE_CONFIG_DIR"
+    mkdir -p "$QUTE_DATA_DIR/userscripts"
+    mkdir -p "$HOME_DIR/.pi/agent"
 fi
 
 if [ "$IS_LINUX" -eq 1 ]; then
-	chown -R "$USER_NAME:$USER_NAME" "$HOME_DIR/.config" "$HOME_DIR/.local" 2>/dev/null || true
+    chown -R "$USER_NAME:$USER_NAME" "$HOME_DIR/.config" "$HOME_DIR/.local" 2>/dev/null || true
 fi
 
 link_dotfile() {
-	local src="$1"
-	local dest="$2"
-	if [ ! -e "$src" ]; then
-		echo "  Source missing, skipping: $src"
-		return
-	fi
-	remove_if_exists "$dest"
-	run_as_user ln -sf "$src" "$dest"
+    local src="$1"
+    local dest="$2"
+    if [ ! -e "$src" ]; then
+        echo "  Source missing, skipping: $src"
+        return
+    fi
+    remove_if_exists "$dest"
+    run_as_user ln -sf "$src" "$dest"
 }
 
 link_dotfile "$DOTFILES_DIR/zshrc" "$HOME_DIR/.zshrc"
@@ -254,98 +254,123 @@ link_dotfile "$DOTFILES_DIR/fdignore" "$HOME_DIR/.fdignore"
 link_dotfile "$DOTFILES_DIR/bin" "$HOME_DIR/.local/scripts"
 link_dotfile "$DOTFILES_DIR/btop/themes/catppuccin-frappe.theme" "$HOME_DIR/.config/btop/themes/catppuccin-frappe.theme"
 
+# rex/init.lua dofiles this plugin, so a missing install breaks Rex startup.
+# The upstream script fetches the newest release and edits no config; rerun it
+# by hand to update.
+install_rex_fingers() {
+    local dir="$HOME_DIR/.config/rex/plugins/rex-fingers"
+    if [ -d "$dir" ]; then
+        echo "󰄵 rex-fingers already installed"
+        return 0
+    fi
+    if ! command -v rex >/dev/null 2>&1; then
+        echo "  Skipping rex-fingers: rex is not on PATH yet"
+        return 0
+    fi
+    echo "󰌶 Installing rex-fingers..."
+    if ! sh -c 'script=$(curl -fsSL https://raw.githubusercontent.com/xeind/rex-fingers/main/scripts/install.sh) && sh -c "$script"'; then
+        echo "  rex-fingers install failed; rerun it manually. rex/init.lua will error until then."
+    fi
+}
+
+install_rex_fingers
+
+# slk (Slack TUI) config and custom themes. The symlink is the DIRECTORY, not
+# config.toml: slk rewrites that file with os.Rename(tmp, path), which replaces
+# a file symlink with a real file and orphans this copy.
+link_dotfile "$DOTFILES_DIR/slk" "$HOME_DIR/.config/slk"
+
 # Harness configuration is versioned; credentials and sessions stay local.
 if [ -d "$DOTFILES_DIR/harness" ]; then
-	remove_if_exists "$HOME_DIR/.config/harness"
-	link_dotfile "$DOTFILES_DIR/harness" "$HOME_DIR/.config/harness"
+    remove_if_exists "$HOME_DIR/.config/harness"
+    link_dotfile "$DOTFILES_DIR/harness" "$HOME_DIR/.config/harness"
 fi
 
 # Pi coding-agent configuration. Keep credentials, sessions, and runtime state local.
 if [ -d "$DOTFILES_DIR/pi" ]; then
-	mkdir -p "$HOME_DIR/.pi/agent"
-	link_dotfile "$DOTFILES_DIR/pi/extensions" "$HOME_DIR/.pi/agent/extensions"
-	link_dotfile "$DOTFILES_DIR/pi/themes" "$HOME_DIR/.pi/agent/themes"
-	link_dotfile "$DOTFILES_DIR/pi/keybindings.json" "$HOME_DIR/.pi/agent/keybindings.json"
-	# Don't overwrite existing settings — keeps machine-specific provider/model config
-	if [ ! -f "$HOME_DIR/.pi/agent/settings.json" ]; then
-		cp "$DOTFILES_DIR/pi/settings.json" "$HOME_DIR/.pi/agent/settings.json"
-	fi
-	link_dotfile "$DOTFILES_DIR/pi/SYSTEM.md" "$HOME_DIR/.pi/agent/SYSTEM.md"
-	if [ -d "$DOTFILES_DIR/pi/skills" ]; then
-		mkdir -p "$HOME_DIR/.agents/skills"
-		for skill_dir in "$DOTFILES_DIR/pi/skills"/*; do
-			[ -d "$skill_dir" ] || continue
-			link_dotfile "$skill_dir" "$HOME_DIR/.agents/skills/$(basename "$skill_dir")"
-		done
-	fi
-	if [ ! -f "$HOME_DIR/.pi/agent/settings.local.json" ] && [ -f "$DOTFILES_DIR/pi/settings.local.json.example" ]; then
-		cp "$DOTFILES_DIR/pi/settings.local.json.example" "$HOME_DIR/.pi/agent/settings.local.json"
-	fi
+    mkdir -p "$HOME_DIR/.pi/agent"
+    link_dotfile "$DOTFILES_DIR/pi/extensions" "$HOME_DIR/.pi/agent/extensions"
+    link_dotfile "$DOTFILES_DIR/pi/themes" "$HOME_DIR/.pi/agent/themes"
+    link_dotfile "$DOTFILES_DIR/pi/keybindings.json" "$HOME_DIR/.pi/agent/keybindings.json"
+    # Don't overwrite existing settings — keeps machine-specific provider/model config
+    if [ ! -f "$HOME_DIR/.pi/agent/settings.json" ]; then
+        cp "$DOTFILES_DIR/pi/settings.json" "$HOME_DIR/.pi/agent/settings.json"
+    fi
+    link_dotfile "$DOTFILES_DIR/pi/SYSTEM.md" "$HOME_DIR/.pi/agent/SYSTEM.md"
+    if [ -d "$DOTFILES_DIR/pi/skills" ]; then
+        mkdir -p "$HOME_DIR/.agents/skills"
+        for skill_dir in "$DOTFILES_DIR/pi/skills"/*; do
+            [ -d "$skill_dir" ] || continue
+            link_dotfile "$skill_dir" "$HOME_DIR/.agents/skills/$(basename "$skill_dir")"
+        done
+    fi
+    if [ ! -f "$HOME_DIR/.pi/agent/settings.local.json" ] && [ -f "$DOTFILES_DIR/pi/settings.local.json.example" ]; then
+        cp "$DOTFILES_DIR/pi/settings.local.json.example" "$HOME_DIR/.pi/agent/settings.local.json"
+    fi
 fi
 
 if [ -d "$DOTFILES_DIR/nvim" ]; then
-	remove_if_exists "$HOME_DIR/.config/nvim"
-	link_dotfile "$DOTFILES_DIR/nvim" "$HOME_DIR/.config/nvim"
+    remove_if_exists "$HOME_DIR/.config/nvim"
+    link_dotfile "$DOTFILES_DIR/nvim" "$HOME_DIR/.config/nvim"
 fi
 
 if [ -d "$DOTFILES_DIR/atuin" ]; then
-	remove_if_exists "$HOME_DIR/.config/atuin"
-	link_dotfile "$DOTFILES_DIR/atuin" "$HOME_DIR/.config/atuin"
+    remove_if_exists "$HOME_DIR/.config/atuin"
+    link_dotfile "$DOTFILES_DIR/atuin" "$HOME_DIR/.config/atuin"
 fi
 
 if [ -d "$DOTFILES_DIR/posting" ]; then
-	mkdir -p "$HOME_DIR/.config/posting" "$HOME_DIR/.local/share/posting/themes"
-	link_dotfile "$DOTFILES_DIR/posting/config.yaml" "$HOME_DIR/.config/posting/config.yaml"
-	for theme in "$DOTFILES_DIR/posting/themes"/*.yaml; do
-		[ -f "$theme" ] || continue
-		link_dotfile "$theme" "$HOME_DIR/.local/share/posting/themes/$(basename "$theme")"
-	done
+    mkdir -p "$HOME_DIR/.config/posting" "$HOME_DIR/.local/share/posting/themes"
+    link_dotfile "$DOTFILES_DIR/posting/config.yaml" "$HOME_DIR/.config/posting/config.yaml"
+    for theme in "$DOTFILES_DIR/posting/themes"/*.yaml; do
+        [ -f "$theme" ] || continue
+        link_dotfile "$theme" "$HOME_DIR/.local/share/posting/themes/$(basename "$theme")"
+    done
 fi
 
-
 if [ -f "$DOTFILES_DIR/tailspin/theme.toml" ]; then
-	link_dotfile "$DOTFILES_DIR/tailspin/theme.toml" "$HOME_DIR/.config/tailspin/theme.toml"
+    link_dotfile "$DOTFILES_DIR/tailspin/theme.toml" "$HOME_DIR/.config/tailspin/theme.toml"
 fi
 
 # ============================================================================
 if [ -d "$DOTFILES_DIR/yazi" ]; then
-	remove_if_exists "$HOME_DIR/.config/yazi"
-	link_dotfile "$DOTFILES_DIR/yazi" "$HOME_DIR/.config/yazi"
+    remove_if_exists "$HOME_DIR/.config/yazi"
+    link_dotfile "$DOTFILES_DIR/yazi" "$HOME_DIR/.config/yazi"
 fi
 
 # macOS-only symlinks
 # ============================================================================
 if [ "$IS_MAC" -eq 1 ]; then
-	link_dotfile "$DOTFILES_DIR/ghostty" "$HOME_DIR/.config/ghostty"
-	link_dotfile "$DOTFILES_DIR/mpv" "$HOME_DIR/.config/mpv"
-	link_dotfile "$DOTFILES_DIR/lazygit-config.yml" "$HOME_DIR/Library/Application Support/lazygit/config.yml"
-	link_dotfile "$DOTFILES_DIR/ytui-config" "$HOME_DIR/.config/ytui"
-	link_dotfile "$DOTFILES_DIR/opencode/themes" "$HOME_DIR/.config/opencode/themes"
-	link_dotfile "$DOTFILES_DIR/opencode/tui.json" "$HOME_DIR/.config/opencode/tui.json"
-	link_dotfile "$DOTFILES_DIR/qutebrowser/scripts" "$HOME_DIR/.local/qute-scripts"
-	link_dotfile "$DOTFILES_DIR/qutebrowser/config.py" "$QUTE_CONFIG_DIR/config.py"
-	link_dotfile "$DOTFILES_DIR/qutebrowser/main.py" "$QUTE_CONFIG_DIR/main.py"
-	link_dotfile "$DOTFILES_DIR/qutebrowser/greasemonkey" "$QUTE_CONFIG_DIR/greasemonkey"
-	link_dotfile "$DOTFILES_DIR/qutebrowser/quickmarks" "$QUTE_CONFIG_DIR/quickmarks"
-	link_dotfile "$DOTFILES_DIR/qutebrowser/scripts/reading-list" "$QUTE_DATA_DIR/userscripts/reading-list"
-	chmod +x "$DOTFILES_DIR/qutebrowser/scripts/session-guard" 2>/dev/null || true
+    link_dotfile "$DOTFILES_DIR/ghostty" "$HOME_DIR/.config/ghostty"
+    link_dotfile "$DOTFILES_DIR/mpv" "$HOME_DIR/.config/mpv"
+    link_dotfile "$DOTFILES_DIR/lazygit-config.yml" "$HOME_DIR/Library/Application Support/lazygit/config.yml"
+    link_dotfile "$DOTFILES_DIR/ytui-config" "$HOME_DIR/.config/ytui"
+    link_dotfile "$DOTFILES_DIR/opencode/themes" "$HOME_DIR/.config/opencode/themes"
+    link_dotfile "$DOTFILES_DIR/opencode/tui.json" "$HOME_DIR/.config/opencode/tui.json"
+    link_dotfile "$DOTFILES_DIR/qutebrowser/scripts" "$HOME_DIR/.local/qute-scripts"
+    link_dotfile "$DOTFILES_DIR/qutebrowser/config.py" "$QUTE_CONFIG_DIR/config.py"
+    link_dotfile "$DOTFILES_DIR/qutebrowser/main.py" "$QUTE_CONFIG_DIR/main.py"
+    link_dotfile "$DOTFILES_DIR/qutebrowser/greasemonkey" "$QUTE_CONFIG_DIR/greasemonkey"
+    link_dotfile "$DOTFILES_DIR/qutebrowser/quickmarks" "$QUTE_CONFIG_DIR/quickmarks"
+    link_dotfile "$DOTFILES_DIR/qutebrowser/scripts/reading-list" "$QUTE_DATA_DIR/userscripts/reading-list"
+    chmod +x "$DOTFILES_DIR/qutebrowser/scripts/session-guard" 2>/dev/null || true
 
-	# Pi MCP config is intentionally machine-local; do not install a shared file.
+    # Pi MCP config is intentionally machine-local; do not install a shared file.
 
-	# Install npm dependencies for any extension that needs them
-	for pi_ext_dir in "$HOME_DIR/.pi/agent/extensions/"*/; do
-		if [ -f "$pi_ext_dir/package.json" ]; then
-			deps=$(python3 -c "import json; d=json.load(open('${pi_ext_dir}package.json')); print(len(d.get('dependencies',{})))" 2>/dev/null || echo "0")
-			if [ "$deps" -gt 0 ] && [ ! -d "$pi_ext_dir/node_modules" ]; then
-				echo "  󰌶 Installing dependencies for $(basename "$pi_ext_dir")..."
-				(cd "$pi_ext_dir" && npm install --silent) 2>/dev/null || echo "  󰅖 Failed to install for $(basename "$pi_ext_dir")"
-			fi
-		fi
-	done
+    # Install npm dependencies for any extension that needs them
+    for pi_ext_dir in "$HOME_DIR/.pi/agent/extensions/"*/; do
+        if [ -f "$pi_ext_dir/package.json" ]; then
+            deps=$(python3 -c "import json; d=json.load(open('${pi_ext_dir}package.json')); print(len(d.get('dependencies',{})))" 2>/dev/null || echo "0")
+            if [ "$deps" -gt 0 ] && [ ! -d "$pi_ext_dir/node_modules" ]; then
+                echo "  󰌶 Installing dependencies for $(basename "$pi_ext_dir")..."
+                (cd "$pi_ext_dir" && npm install --silent) 2>/dev/null || echo "  󰅖 Failed to install for $(basename "$pi_ext_dir")"
+            fi
+        fi
+    done
 
-	# Keep Pi on the official Catppuccin Frappé theme.
-	if [ -f "$HOME_DIR/.pi/agent/settings.json" ]; then
-		python3 -c "
+    # Keep Pi on the official Catppuccin Frappé theme.
+    if [ -f "$HOME_DIR/.pi/agent/settings.json" ]; then
+        python3 -c "
 import json
 path = '$HOME_DIR/.pi/agent/settings.json'
 s = json.load(open(path))
@@ -353,17 +378,17 @@ s['theme'] = 'catppuccin-frappe'
 s.setdefault('defaultThinkingLevel', 'low')
 json.dump(s, open(path, 'w'), indent=2)
 " 2>/dev/null && echo "  󰆊 Set Pi theme to catppuccin-frappe"
-	fi
+    fi
 fi
 
 # ============================================================================
 # Linux-only setup
 # ============================================================================
 if [ "$IS_LINUX" -eq 1 ]; then
-	LOCAL_ZSHRC="$HOME_DIR/.zshrc.local"
-	if [ ! -f "$LOCAL_ZSHRC" ]; then
-		echo "󰌶 Creating $LOCAL_ZSHRC with Linux overrides..."
-		cat >"$LOCAL_ZSHRC" <<'EOF'
+    LOCAL_ZSHRC="$HOME_DIR/.zshrc.local"
+    if [ ! -f "$LOCAL_ZSHRC" ]; then
+        echo "󰌶 Creating $LOCAL_ZSHRC with Linux overrides..."
+        cat >"$LOCAL_ZSHRC" <<'EOF'
 # Linux overrides for macOS-oriented dotfiles
 
 export PATH="$HOME/.local/bin:$HOME/.local/scripts:$PATH"
@@ -380,24 +405,24 @@ unalias qtr 2>/dev/null || true
 unalias shellmaster 2>/dev/null || true
 
 EOF
-		chown "$USER_NAME:$USER_NAME" "$LOCAL_ZSHRC"
-	fi
+        chown "$USER_NAME:$USER_NAME" "$LOCAL_ZSHRC"
+    fi
 
-	if [[ "$SHELL" != *"zsh" ]]; then
-		echo "󰌶 Changing default shell to zsh for $USER_NAME..."
-		chsh -s "$(command -v zsh)" "$USER_NAME"
-	fi
+    if [[ "$SHELL" != *"zsh" ]]; then
+        echo "󰌶 Changing default shell to zsh for $USER_NAME..."
+        chsh -s "$(command -v zsh)" "$USER_NAME"
+    fi
 fi
 
 echo "󰸞 Dotfiles installed successfully!"
 echo ""
 if [ "$IS_MAC" -eq 1 ]; then
-	echo "󱀭 Optional: Create ~/.zshrc.local for machine-specific configs."
-	echo "󰜎 Primary workflow: Rex + Pi (see README.md)."
+    echo "󱀭 Optional: Create ~/.zshrc.local for machine-specific configs."
+    echo "󰜎 Primary workflow: Rex + Pi (see README.md)."
 else
-	echo "Next steps:"
-	echo "  1. Primary workflow: Rex + Pi (see README.md)."
-	echo "  2. Open nvim and run :Lazy! sync"
-	echo "  3. Review $HOME_DIR/.zshrc.local for Linux-specific overrides."
+    echo "Next steps:"
+    echo "  1. Primary workflow: Rex + Pi (see README.md)."
+    echo "  2. Open nvim and run :Lazy! sync"
+    echo "  3. Review $HOME_DIR/.zshrc.local for Linux-specific overrides."
 fi
 echo ""

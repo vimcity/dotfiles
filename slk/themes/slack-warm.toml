@@ -1,0 +1,21 @@
+# Slack Warm — a fork of slk's built-in "Aubergine" theme, softened.
+name = "Slack Warm"
+
+[colors]
+primary = "#1264A3"
+accent = "#007A5A"
+warning = "#ECB22E"
+error = "#E01E5A"
+
+background = "#F5F1EA"
+surface = "#EDE8DF"
+surface_dark = "#E3DDD2"
+
+text = "#3A3742"
+text_muted = "#6B6672"
+border = "#DCD5C9"
+
+sidebar_background = "#4D394B"
+sidebar_text = "#DCD5C9"
+sidebar_text_muted = "#BAA2B8"
+rail_background = "#3E313C"
