@@ -63,7 +63,7 @@ rex.action({
 		if is_vim(ctx) then
 			rex.client.queue("pane.send_key", { key = args.key })
 		else
-			rex.client.queue("pane.focus", { direction = args.direction })
+			assert(rex.session.focus_direction({ direction = args.direction, wrap = true }))
 		end
 	end,
 })

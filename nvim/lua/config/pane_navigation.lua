@@ -1,7 +1,8 @@
 local M = {}
 
 function M.setup()
-  if not vim.env.REX_BLOCK then
+  -- Rex sets REX_BLOCK in every pane; REX_SESSION was removed in preview.23.
+  if not (vim.env.REX_BLOCK and vim.env.REX_BLOCK ~= "") then
     return
   end
 
