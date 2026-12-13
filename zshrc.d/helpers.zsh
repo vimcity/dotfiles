@@ -29,6 +29,7 @@ alias ls="eza --icons=always -s=time -la"
 alias yz=yazi
 alias lz=lazygit
 alias lzz=lazygit
+alias lzlog='lazygit log --screen-mode half'
 alias lzd=lazydocker
 alias ghb='gh browse'
 alias vimz="nvim ~/.zshrc"
