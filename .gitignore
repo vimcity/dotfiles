@@ -38,8 +38,9 @@ snacks-diffview/*
 **/__pycache__/**
 *.ruff_cache**
 ./luai.nvim/**
-ytui-config/**
 .pi/
 */codex.zsh
 
 slk/config.toml
+
+zshrc.d/secrets.zsh

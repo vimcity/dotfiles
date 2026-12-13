@@ -218,10 +218,6 @@ gwab() { git worktree add -b "$1" "../$1"; }  # new branch
 gwa() { git worktree add "../$1" "$1"; }      # existing branch
 export PATH="$HOME/Projects/jenk-cli:$PATH"
 export PATH="$PATH:$HOME/.local/scripts"
-fabric() {
-  fabric-ai --raw --disable-responses-api "$@"
-}
-alias fab="fabric"
 alias mvnds="mvn eclipse:clean eclipse:eclipse -DdownloadSources=true"
 alias jdtls-clean='rm -rf ~/.cache/nvim/jdtls'
 alias qt='qutebrowser >/dev/null 2>&1 &'
@@ -240,6 +236,6 @@ export PATH="$HOME/.local/bin:$PATH"
 alias lstat="$HOME/.local/bin/lstat"
 
 # Atuin AI self-hosted
-alias atai='$HOME/dotfiles/bin/atai'
+alias atai='launchctl list sh.atuin.ai-server >/dev/null 2>&1 && echo "atuin-ai-server: running on 127.0.0.1:18081" || echo "atuin-ai-server: not loaded (launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/sh.atuin.ai-server.plist)"'
 alias atuin-config='${EDITOR:-nvim} $HOME/.config/atuin/config.toml'
 

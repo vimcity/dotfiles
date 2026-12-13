@@ -17,7 +17,7 @@
       "maxRetryDelayMs": 15000
     }
   },
-  "lastChangelogVersion": "1.9.0",
+  "lastChangelogVersion": "1.10.0",
   "packages": [
     "npm:pi-subagents",
     "npm:pi-web-access",
@@ -38,7 +38,7 @@
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
-    "{\"source\":\"npm:@narumitw/pi-goal\",\"scope\":\"user\"}": "0.55.13"
+    "{\"source\":\"npm:@narumitw/pi-goal\",\"scope\":\"user\"}": "0.56.0"
   },
   "notices": {
     "cacheMisses": true,

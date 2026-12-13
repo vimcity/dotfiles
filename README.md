@@ -4,7 +4,7 @@ Personal macOS development environment configuration.
 
 ## Daily workflow
 
-- **Rex** manages terminal sessions, tabs, and panes; see [`rex/README.md`](rex/README.md).
+- **Rex** manages terminal sessions, tabs, and panes; see the `rex` skill for usage.
 - **Pi** is the primary coding agent.
 - **Neovim** is configured with LazyVim, Orgmode, and optional AI integrations.
 - **Herdr** remains available as an optional legacy configuration.
@@ -33,7 +33,7 @@ The installer links supported configurations and installs Oh My Zsh plugins. It 
 - `zshrc`, `zshrc.d/` — shell, prompt, aliases, and local tool integrations
 - `nvim/` — Neovim configuration
 - `pi/` — Pi settings, extensions, skills, and themes
-- `rex/` — Rex configuration and documentation
+- `rex/` — Rex configuration
 - `workflow/`, `bin/org-task` — shared Org task workflow
 - `ghostty/`, `atuin/`, `qutebrowser/`, `yazi/`, `fastfetch/` — application configuration
 

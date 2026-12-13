@@ -78,6 +78,7 @@ source "$HOME/dotfiles/zshrc.d/session.zsh"
 source "$HOME/dotfiles/zshrc.d/helpers.zsh"
 source "$HOME/dotfiles/zshrc.d/splash.zsh"
 source "$HOME/dotfiles/zshrc.d/org.zsh"
+source "$HOME/dotfiles/zshrc.d/secrets.zsh"
 export SPLASH_BASE_URL="${SPLASH_BASE_URL:-http://127.0.0.1:8001}"
 alias gsp="git stash pop"
 alias boo='ghostty +boo'

@@ -17,11 +17,12 @@ on_mention = true
 on_dm = true
 on_thread_reply = true
 on_active_channel = true # stay quiet for the channel already on screen
-# Routes notifications through bin/slk-notify, which writes OSC 9/777 to the
+# Routes notifications through ~/.local/bin/slk-notify (machine-local, not
+# tracked here), which writes OSC 9/777 to the
 # terminal (rex renders those natively) and falls back to osascript. Sound is
 # SLK_NOTIFY_SOUND, a name in /System/Library/Sounds; "" for silence.
 # Without this line slk uses its own built-in notification and makes no sound.
-notify_command = "$HOME/.local/scripts/slk-notify"
+notify_command = "$HOME/.local/bin/slk-notify"
 
 # Per-workspace settings, keyed by a slug you choose:
 #

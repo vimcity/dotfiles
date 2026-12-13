@@ -527,7 +527,6 @@ local function launch(ctx, item)
 	return window
 end
 
-
 local launchers = {
 	{
 		name = "launch_popup_shell",
@@ -561,7 +560,7 @@ local launchers = {
 		name = "launch_review_prs",
 		key = "ctrl+space>shift+g",
 		title = "PR inbox",
-		shell_command = "exec $HOME/.local/bin/tuicr inbox",
+		shell_command = "zsh -ic 'exec $HOME/.local/bin/tuicr inbox'",
 		temporary = true,
 		width = 0.85,
 		height = 0.8,
@@ -569,7 +568,7 @@ local launchers = {
 	{
 		name = "launch_lazygit",
 		key = "cmd+g",
-		title = "open lazyzgit",
+		title = "open lazygit",
 		shell_command = "exec lazygit",
 		temporary = true,
 		width = 1.0,
@@ -607,7 +606,7 @@ local launchers = {
 		name = "launch_dict",
 		key = "ctrl+space>d",
 		title = "checkout dict glossary",
-		shell_command = "/opt/homebrew/bin/nvim ~/Documents/org/hex-personal-vocabulary.txt",
+		shell_command = "nvim ~/Documents/org/hex-personal-vocabulary.txt",
 		popup = true,
 		width = 0.65,
 		height = 0.6,
@@ -617,7 +616,7 @@ local launchers = {
 		name = "launch_stash",
 		key = "ctrl+space>ctrl+s",
 		title = "checkout stash",
-		shell_command = "/opt/homebrew/bin/nvim ~/Documents/org/stash.md",
+		shell_command = "nvim ~/Documents/org/stash.md",
 		popup = true,
 		width = 0.65,
 		height = 0.6,
@@ -654,7 +653,7 @@ local launchers = {
 		name = "launch_jira",
 		key = "cmd+j",
 		title = "open Jira TUI",
-		shell_command = 'cd "${JIRA_TUI_ROOT:-$HOME/Projects/jira-tui/bin}" && exec "${JIRA_TUI_BIN:-$HOME/.local/bin/jira-tui}"',
+		shell_command = [==[zsh -ic 'cd "${JIRA_TUI_ROOT:-$HOME/Projects/jira-tui/bin}" && exec "${JIRA_TUI_BIN:-$HOME/.local/bin/jira-tui}"']==],
 		temporary = true,
 		width = 0.8,
 		height = 0.8,
@@ -663,7 +662,7 @@ local launchers = {
 		name = "launch_btop",
 		key = "ctrl+space>ctrl+b",
 		title = "open btop",
-		shell_command = 'exec "${BTOP_BIN:-/opt/homebrew/bin/btop}"',
+		shell_command = "exec btop",
 		temporary = true,
 		width = 1.0,
 		height = 1.0,
@@ -672,16 +671,7 @@ local launchers = {
 		name = "launch_yazi",
 		key = "ctrl+space>ctrl+y",
 		title = "open yazi",
-		shell_command = 'exec "${YAZI_BIN:-yazi}"',
-		temporary = true,
-		width = 0.85,
-		height = 0.8,
-	},
-	{
-		name = "launch_lazydocker",
-		key = "ctrl+space>ctrl+d",
-		title = "open lazydocker",
-		shell_command = "exec /opt/homebrew/bin/lazydocker",
+		shell_command = "exec yazi",
 		temporary = true,
 		width = 0.85,
 		height = 0.8,
@@ -712,9 +702,9 @@ end
 -- rex-fingers: letter hints over paths, URLs, and hashes
 local fingers_dir = os.getenv("HOME") .. "/.config/rex/plugins/rex-fingers"
 local fingers = dofile(fingers_dir .. "/lua/rex-fingers/init.lua")
-fingers.setup{
+fingers.setup({
 	binary = fingers_dir .. "/bin/rex-fingers",
 	-- Default ":open:" binds ctrl+<hint letter>, which shadows the
 	-- ctrl+h/j/k/l pane focus and ctrl+d/u scroll bindings above.
 	ctrl_action = "",
-}
+})

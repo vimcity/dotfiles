@@ -237,8 +237,8 @@ link_dotfile() {
     local src="$1"
     local dest="$2"
     if [ ! -e "$src" ]; then
-        echo "  Source missing, skipping: $src"
-        return
+        echo "  Missing source: $src" >&2
+        return 1
     fi
     remove_if_exists "$dest"
     run_as_user ln -sf "$src" "$dest"
@@ -246,7 +246,6 @@ link_dotfile() {
 
 link_dotfile "$DOTFILES_DIR/zshrc" "$HOME_DIR/.zshrc"
 link_dotfile "$DOTFILES_DIR/rex/init.lua" "$HOME_DIR/.config/rex/init.lua"
-link_dotfile "$DOTFILES_DIR/rex/scripts/scrollback-nvim.sh" "$HOME_DIR/.config/rex/scripts/scrollback-nvim.sh"
 link_dotfile "$DOTFILES_DIR/vimrc" "$HOME_DIR/.vimrc"
 # tmux symlinks are not used by the Rex workflow
 link_dotfile "$DOTFILES_DIR/lazygit-config.yml" "$HOME_DIR/.config/lazygit/config.yml"
@@ -344,7 +343,6 @@ if [ "$IS_MAC" -eq 1 ]; then
     link_dotfile "$DOTFILES_DIR/ghostty" "$HOME_DIR/.config/ghostty"
     link_dotfile "$DOTFILES_DIR/mpv" "$HOME_DIR/.config/mpv"
     link_dotfile "$DOTFILES_DIR/lazygit-config.yml" "$HOME_DIR/Library/Application Support/lazygit/config.yml"
-    link_dotfile "$DOTFILES_DIR/ytui-config" "$HOME_DIR/.config/ytui"
     link_dotfile "$DOTFILES_DIR/opencode/themes" "$HOME_DIR/.config/opencode/themes"
     link_dotfile "$DOTFILES_DIR/opencode/tui.json" "$HOME_DIR/.config/opencode/tui.json"
     link_dotfile "$DOTFILES_DIR/qutebrowser/scripts" "$HOME_DIR/.local/qute-scripts"
@@ -352,19 +350,15 @@ if [ "$IS_MAC" -eq 1 ]; then
     link_dotfile "$DOTFILES_DIR/qutebrowser/main.py" "$QUTE_CONFIG_DIR/main.py"
     link_dotfile "$DOTFILES_DIR/qutebrowser/greasemonkey" "$QUTE_CONFIG_DIR/greasemonkey"
     link_dotfile "$DOTFILES_DIR/qutebrowser/quickmarks" "$QUTE_CONFIG_DIR/quickmarks"
-    link_dotfile "$DOTFILES_DIR/qutebrowser/scripts/reading-list" "$QUTE_DATA_DIR/userscripts/reading-list"
     chmod +x "$DOTFILES_DIR/qutebrowser/scripts/session-guard" 2>/dev/null || true
 
     # Pi MCP config is intentionally machine-local; do not install a shared file.
 
     # Install npm dependencies for any extension that needs them
     for pi_ext_dir in "$HOME_DIR/.pi/agent/extensions/"*/; do
-        if [ -f "$pi_ext_dir/package.json" ]; then
-            deps=$(python3 -c "import json; d=json.load(open('${pi_ext_dir}package.json')); print(len(d.get('dependencies',{})))" 2>/dev/null || echo "0")
-            if [ "$deps" -gt 0 ] && [ ! -d "$pi_ext_dir/node_modules" ]; then
-                echo "  󰌶 Installing dependencies for $(basename "$pi_ext_dir")..."
-                (cd "$pi_ext_dir" && npm install --silent) 2>/dev/null || echo "  󰅖 Failed to install for $(basename "$pi_ext_dir")"
-            fi
+        if [ -f "$pi_ext_dir/package.json" ] && [ ! -d "$pi_ext_dir/node_modules" ]; then
+            echo "  󰌶 Installing dependencies for $(basename "$pi_ext_dir")..."
+            (cd "$pi_ext_dir" && npm install --silent) || echo "  󰅖 Failed to install for $(basename "$pi_ext_dir")"
         fi
     done
 
@@ -377,7 +371,7 @@ s = json.load(open(path))
 s['theme'] = 'catppuccin-frappe'
 s.setdefault('defaultThinkingLevel', 'low')
 json.dump(s, open(path, 'w'), indent=2)
-" 2>/dev/null && echo "  󰆊 Set Pi theme to catppuccin-frappe"
+" && echo "  󰆊 Set Pi theme to catppuccin-frappe"
     fi
 fi
 

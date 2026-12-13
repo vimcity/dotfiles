@@ -2,6 +2,20 @@
 
 Guidance for coding agents working in this dotfiles repository.
 
+## Dotfiles scope (axiom)
+
+These dotfiles are the common software and configuration I want on any
+machine — personal laptops, home lab, tablets. Keep them generic:
+
+- No work-related tooling, endpoints, or references to my employer, work
+  repos, or machine-specific usernames. Work-only helpers live outside the
+  repo: `~/.zshrc.local` (gitignored), `~/.local/bin`, or `~/.pi/agent`
+  machine-local config.
+- No hardcoded absolute paths with usernames; derive from `$HOME` or read
+  environment variables that are set per machine.
+- Don't advertise where these dotfiles are used (e.g. "work laptop"); the
+  repo should read as a neutral personal setup.
+
 ## Daily stack
 
 | Layer | Tool | Notes |
@@ -9,7 +23,7 @@ Guidance for coding agents working in this dotfiles repository.
 | Multiplexer | **Rex** | Primary terminal workflow; `rex/` |
 | Coding agent | **Pi** | Primary agent; config in `pi/`, skills, `SYSTEM.md` |
 | IDE agent | **Cursor Agent** | When user works in Cursor |
-| Optional CLI | **Codex** | `zshrc.d/codex.zsh`; secondary to Pi |
+| Optional CLI | **Codex** | used directly (no dotfile module); secondary to Pi |
 
 Rex + Pi workflow is documented in **README.md** and **workflow/README.md**. `bin/org-task` is narrow Org/session glue with Pi, Codex and Claude adapters; Org owns intent/status, native harnesses own transcripts, and Rex owns terminals. Do not add a competing transcript store, general-purpose orchestration service, or compression middleware.
 
@@ -24,7 +38,7 @@ Most changes are configuration edits, shell functions, Rex scripts, or Neovim pl
 
 Primary areas:
 
-- `zshrc` + `zshrc.d/` - shell environment split into modules (prompt, codex, splash, herdr, helpers)
+- `zshrc` + `zshrc.d/` - shell environment split into modules (prompt, splash, herdr, helpers)
 - `install.sh` - bootstrap script and symlink setup
 - `nvim/` - LazyVim-based Neovim config in Lua
 - `pi/` - Pi agent extensions, skills, themes, SYSTEM.md

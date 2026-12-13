@@ -4,6 +4,14 @@
 
 vim.g.loaded_python3_provider = 0
 
+-- Force the OSC 52 clipboard provider inside Rex, including Rex remote
+-- sessions, which carry no SSH_CONNECTION. Auto-detection would otherwise
+-- pick a clipboard tool on the remote host (pbcopy/xclip) and the yank
+-- would land on the wrong machine's clipboard.
+if vim.env.TERM_PROGRAM == "rex" then
+  vim.g.clipboard = "osc52"
+end
+
 -- Register Herdr app pane navigation before LazyVim's VeryLazy keymap load.
 require("config.pane_navigation").setup()
 
