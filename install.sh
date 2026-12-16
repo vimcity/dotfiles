@@ -247,7 +247,6 @@ link_dotfile() {
 link_dotfile "$DOTFILES_DIR/zshrc" "$HOME_DIR/.zshrc"
 link_dotfile "$DOTFILES_DIR/rex/init.lua" "$HOME_DIR/.config/rex/init.lua"
 link_dotfile "$DOTFILES_DIR/vimrc" "$HOME_DIR/.vimrc"
-# tmux symlinks are not used by the Rex workflow
 link_dotfile "$DOTFILES_DIR/lazygit-config.yml" "$HOME_DIR/.config/lazygit/config.yml"
 link_dotfile "$DOTFILES_DIR/fdignore" "$HOME_DIR/.fdignore"
 link_dotfile "$DOTFILES_DIR/bin" "$HOME_DIR/.local/scripts"
