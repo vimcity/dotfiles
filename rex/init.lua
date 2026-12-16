@@ -549,7 +549,7 @@ local launchers = {
 	},
 	{
 		name = "launch_slk",
-		key = "ctrl+space>shift+s",
+		key = "ctrl+space>ctrl+s",
 		title = "start slk",
 		shell_command = "exec ~/.local/bin/slk",
 		temporary = true,
@@ -607,16 +607,6 @@ local launchers = {
 		key = "ctrl+space>d",
 		title = "checkout dict glossary",
 		shell_command = "nvim ~/Documents/org/hex-personal-vocabulary.txt",
-		popup = true,
-		width = 0.65,
-		height = 0.6,
-	},
-
-	{
-		name = "launch_stash",
-		key = "ctrl+space>ctrl+s",
-		title = "checkout stash",
-		shell_command = "nvim ~/Documents/org/stash.md",
 		popup = true,
 		width = 0.65,
 		height = 0.6,
