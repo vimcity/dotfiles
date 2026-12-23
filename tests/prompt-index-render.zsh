@@ -69,9 +69,9 @@ INDEX_MARKERS=(
 # Candidate glyphs per marker. Every codepoint here is verified present in
 # JetBrainsMono NF by tests/check_glyphs.py — nothing on this page is guessed.
 INDEX_CANDIDATES=(
-    'branch|f418:fa-git branch (current),f417:dev-git logo,e703:oct git-branch,e728:oct git-compare,f126:fa-code-fork'
+    'branch|e0a0:oct git-branch (current),f418:fa-git branch,f417:dev-git logo,e728:oct git-compare,f126:fa-code-fork'
     'added|25cf:circle (current),2713:check,f0c6:floppy / saved,25c9:fisheye,25aa:small square'
-    'modified|0021:exclamation (current),f040:pencil,f044:pencil-alt,f043:pencil-tip,25b2:triangle up,f06a:info circle'
+    'modified|0394:delta (current),00b1:plus-minus,004d:M letter,0021:exclamation,f040:pencil,25b2:triangle up'
     'stash|2261:identical-to (current),f187:archive / briefcase,f192:archive box,f0c5:copy / duplicate,f022:columns'
     'f062placeholder'
 )
@@ -183,35 +183,22 @@ index_markers_html() {
 }
 
 index_sets_html() {
-    # Declare everything up front. A `local` inside a loop body does not reset
-    # the variable on the next pass — the array kept growing, and zsh echoed
-    # the redeclaration to stdout.
-    local set v g cur
+    # Single fixed glyph set — prompt_glyphs(), no switching.
+    local v g
     local -a cells
     local -a glyph_vars=(
         THEME_GIT_GLYPH THEME_ADDED_GLYPH THEME_MODIFIED_GLYPH
         THEME_STASH_GLYPH THEME_AHEAD_GLYPH THEME_BEHIND_GLYPH THEME_ERROR_GLYPH
     )
-    for set in nerd icons ascii; do
-        case "$set" in
-            nerd) prompt_glyphs_nerd ;;
-            icons) prompt_glyphs_icons ;;
-            ascii) prompt_glyphs_ascii ;;
-        esac
+    prompt_glyphs
 
-        cells=()
-        for v in "${glyph_vars[@]}"; do
-            g="${(P)v}"
-            [[ -z "$g" ]] && g="—"
-            cells+=("<td><span class=\"g\">${g}</span></td>")
-        done
-
-        cur=""
-        [[ "$set" == "$PROMPT_GLYPH_SET" ]] && \
-            cur=" <span class=\"chip\" style=\"background:#8ad3ea;color:#232634\">active</span>"
-        print -r -- "      <tr><td><code>prompt-glyphs ${set}</code>${cur}</td>${cells[@]}</tr>"
+    cells=()
+    for v in "${glyph_vars[@]}"; do
+        g="${(P)v}"
+        [[ -z "$g" ]] && g="—"
+        cells+=("<td><span class=\"g\">${g}</span></td>")
     done
-    prompt-glyphs "$PROMPT_GLYPH_SET" >/dev/null
+    print -r -- "      <tr><td><code>prompt_glyphs</code> <span class=\"chip\" style=\"background:#8ad3ea;color:#232634\">fixed</span></td>${cells[@]}</tr>"
 }
 
 index_swatches_html() {

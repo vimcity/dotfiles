@@ -234,6 +234,8 @@ alias vimlocal='${EDITOR:-nvim} $HOME/.zshrc.local'
 alias vimenv='${EDITOR:-nvim} $HOME/.zshenv'
 export PATH="$HOME/.local/bin:$PATH"
 alias lstat="$HOME/.local/bin/lstat"
+alias tovite="terminal-browser open http://localhost:5173/"
+to() { /opt/homebrew/bin/terminal-browser open $1}
 
 # Atuin AI self-hosted
 alias atai='launchctl list sh.atuin.ai-server >/dev/null 2>&1 && echo "atuin-ai-server: running on 127.0.0.1:18081" || echo "atuin-ai-server: not loaded (launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/sh.atuin.ai-server.plist)"'

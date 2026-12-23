@@ -24,45 +24,19 @@ declare -g THEME_STASH_GLYPH=''
 declare -g THEME_ERROR_GLYPH=''
 declare -g THEME_AHEAD_GLYPH=''
 declare -g THEME_BEHIND_GLYPH=''
-# Remembered so `prompt-theme` does not silently reset a chosen glyph set.
-declare -g PROMPT_GLYPH_SET="nerd"
 
-# Glyph sets. Nerd Font is the default (you run JetBrainsMono NF); cassette
-# swaps to plain ASCII so the prompt survives a bare terminal over SSH.
-# Three coherent glyph sets. Every codepoint below is verified present in
-# JetBrainsMono NF (see tests/check_glyphs.py); two glyphs the prompt used to
-# hardcode were NOT in the font and rendered as tofu: U+2718 (heavy ballot X,
-# the exit-code marker) and U+21A1 (upwards arrow, the "ahead" marker).
-
-# Default: one Nerd Font branch icon, plain punctuation for the rest.
-prompt_glyphs_nerd() {
-    THEME_GIT_GLYPH=$'\uf418'        # branch
-    THEME_ADDED_GLYPH=$'\u25cf'      # staged      (●)
-    THEME_MODIFIED_GLYPH=$'\u0021'   # modified    (!)
-    THEME_STASH_GLYPH=$'\u2261'      # stashed     (≡)
-    THEME_AHEAD_GLYPH=$'\u2191'      # ahead       (↑)  was U+21A1, missing
-    THEME_BEHIND_GLYPH=$'\u2193'     # behind      (↓)
-    THEME_ERROR_GLYPH=$'\u2717'      # bad exit    (✗)  was U+2718, missing
-}
-
-# All Nerd Font icons, no punctuation at all.
-prompt_glyphs_icons() {
-    THEME_GIT_GLYPH=$'\uf418'        # branch
-    THEME_ADDED_GLYPH=$'\uf0c6'      # staged      (floppy)
-    THEME_MODIFIED_GLYPH=$'\uf040'   # modified    (pencil)
-    THEME_STASH_GLYPH=$'\uf187'      # stashed     (archive)
-    THEME_AHEAD_GLYPH=$'\uf062'      # ahead       (arrow up)
-    THEME_BEHIND_GLYPH=$'\uf063'     # behind      (arrow down)
-    THEME_ERROR_GLYPH=$'\uf057'      # bad exit    (times circle)
-}
-prompt_glyphs_ascii() {
-    THEME_GIT_GLYPH=''
-    THEME_ADDED_GLYPH='+'
-    THEME_MODIFIED_GLYPH='*'
-    THEME_STASH_GLYPH='='
-    THEME_AHEAD_GLYPH='+'
-    THEME_BEHIND_GLYPH='-'
-    THEME_ERROR_GLYPH='x'
+# One glyph set, always on — no switching. Every codepoint is verified
+# present in JetBrainsMono NF (see tests/check_glyphs.py). The cassette
+# theme overrides these inline with plain ASCII so it survives a bare
+# terminal over SSH.
+prompt_glyphs() {
+    THEME_GIT_GLYPH=$'\ue0a0'        # branch   (octicons git-branch)
+    THEME_ADDED_GLYPH=$'\u25cf'      # staged   (●)
+    THEME_MODIFIED_GLYPH=$'\u0394'     # modified (Δ) — delta = change
+    THEME_STASH_GLYPH=$'\u2261'      # stashed  (≡)
+    THEME_AHEAD_GLYPH=$'\u2191'      # ahead    (↑) unpushed commits
+    THEME_BEHIND_GLYPH=$'\u2193'     # behind   (↓) commits not pulled yet
+    THEME_ERROR_GLYPH=$'\u2717'      # bad exit (✗)
 }
 
 # ─── Catppuccin Frappé (default, unchanged behaviour) ───
@@ -71,8 +45,7 @@ define_catppuccin_theme() {
     THEME_STYLE="powerline"
     THEME_GIT_ROW=1
     THEME_PROMPT_CHAR='$'
-    THEME_GIT_GLYPH=''
-    prompt_glyphs_nerd
+    prompt_glyphs
     THEME_COLORS=(
         [name]="catppuccin"
         [description]="Current Frappé powerline — pink dir block, violet git block"
@@ -106,8 +79,14 @@ define_cassette_theme() {
     THEME_STYLE="flat"
     THEME_GIT_ROW=0
     THEME_PROMPT_CHAR='$'
-    prompt_glyphs_ascii
+    # ASCII overrides — the one theme meant for bare terminals over SSH.
     THEME_GIT_GLYPH=''
+    THEME_ADDED_GLYPH='+'
+    THEME_MODIFIED_GLYPH='*'
+    THEME_STASH_GLYPH='='
+    THEME_AHEAD_GLYPH='+'
+    THEME_BEHIND_GLYPH='-'
+    THEME_ERROR_GLYPH='x'
     THEME_COLORS=(
         [name]="cassette"
         [description]="Monochrome amber, no glyphs at all — survives any terminal or SSH hop"
@@ -149,7 +128,7 @@ define_outrun_dusk_theme() {
     THEME_STYLE="flat"
     THEME_GIT_ROW=0
     THEME_PROMPT_CHAR='➜'
-    prompt_glyphs_nerd
+    prompt_glyphs
     THEME_COLORS=(
         [name]="outrun-dusk"
         [description]="Blue path, dusty magenta git, coral caret. One anchor hue, rest pastel."
@@ -183,7 +162,7 @@ define_outrun_sunset_theme() {
     THEME_STYLE="powerline"
     THEME_GIT_ROW=1
     THEME_PROMPT_CHAR='➜'
-    prompt_glyphs_nerd
+    prompt_glyphs
     THEME_COLORS=(
         [name]="outrun-sunset"
         [description]="Deep coral and violet blocks with rosewater text. Outrun at low volume."
@@ -217,7 +196,7 @@ define_outrun_highway_theme() {
     THEME_STYLE="flat"
     THEME_GIT_ROW=0
     THEME_PROMPT_CHAR='➜'
-    prompt_glyphs_nerd
+    prompt_glyphs
     THEME_COLORS=(
         [name]="outrun-highway"
         [description]="Seafoam anchor with dusty amber git. Coast road at dusk, calmest of the set."
@@ -251,7 +230,7 @@ define_outrun_noir_theme() {
     THEME_STYLE="powerline"
     THEME_GIT_ROW=1
     THEME_PROMPT_CHAR='➜'
-    prompt_glyphs_nerd
+    prompt_glyphs
     THEME_COLORS=(
         [name]="outrun-noir"
         [description]="Muted violet anchor over deep periwinkle and cyan blocks. Most contrast here."
@@ -285,7 +264,7 @@ define_outrun_rose_theme() {
     THEME_STYLE="flat"
     THEME_GIT_ROW=0
     THEME_PROMPT_CHAR='➜'
-    prompt_glyphs_nerd
+    prompt_glyphs
     THEME_COLORS=(
         [name]="outrun-rose"
         [description]="Dusty amber anchor, rosewood path, coral git. Warm end of the spectrum."
@@ -335,10 +314,7 @@ prompt_load_theme() {
         *) return 1 ;;
     esac
     export PROMPT_THEME="$1"
-    # Themes ship a default glyph set; restore the one the user last chose.
-    prompt-glyphs "$PROMPT_GLYPH_SET" >/dev/null
 }
-
 # Rebuild the prompt in place after a switch, so no re-source is needed.
 prompt-theme() {
     local want="${1:-$PROMPT_THEME}"
@@ -348,23 +324,6 @@ prompt-theme() {
         return 1
     fi
     print -- "prompt theme → ${PROMPT_THEME} (${THEME_COLORS[description]})"
-    (( $+functions[prompt_precmd] )) && prompt_precmd
-}
-
-# Switch the marker glyph set for the current theme.
-prompt-glyphs() {
-    local want="${1:-nerd}"
-    case "$want" in
-        nerd)  prompt_glyphs_nerd ;;
-        icons) prompt_glyphs_icons ;;
-        ascii) prompt_glyphs_ascii ;;
-        *)
-            print -ru2 -- "prompt-glyphs: unknown set '$want' (nerd | icons | ascii)"
-            return 1
-            ;;
-    esac
-    PROMPT_GLYPH_SET="$want"
-    print -- "glyph set → ${want}"
     (( $+functions[prompt_precmd] )) && prompt_precmd
 }
 

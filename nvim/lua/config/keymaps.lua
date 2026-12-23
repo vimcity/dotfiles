@@ -14,6 +14,9 @@ vim.keymap.set("v", "<M-Up>", ":m '<-2<cr>gv=gv", { desc = "Move selection up" }
 -- Comment toggling: Neovim's built-in gc operator, also on Cmd+/.
 vim.keymap.set({ "n", "v" }, "<D-/>", "gcc", { remap = true, desc = "Toggle comment" })
 
+-- Visual selection -> Apple Foundation Models via fm (see plugins/fm.lua).
+vim.keymap.set("v", "<leader>fm", ":Fm<CR>", { desc = "fm: summarize selection" })
+
 -- Deletes → register "d" (paste with P), never system clipboard.
 -- Yanks in visual mode only go to + (OSC 52 over SSH); normal-mode y stays
 -- on register "" so macro recording/replay isn't broken by missing clipboard.

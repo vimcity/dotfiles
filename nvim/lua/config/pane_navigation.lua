@@ -1,7 +1,7 @@
 local M = {}
 
 function M.setup()
-  if not (vim.env.REX_SESSION and vim.env.REX_BLOCK) then
+  if not vim.env.REX_BLOCK then
     return
   end
 

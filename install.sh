@@ -63,6 +63,15 @@ run_as_user() {
     fi
 }
 
+# Same, but takes a single shell string so quoting survives on Linux's su -c.
+run_user_shell() {
+    if [ "$IS_MAC" -eq 1 ]; then
+        bash -lc "$1"
+    else
+        su - "$USER_NAME" -c "$1"
+    fi
+}
+
 # ============================================================================
 # Oh My Zsh + plugins
 # ============================================================================
@@ -207,6 +216,48 @@ EOF
     fi
     chown -R "$USER_NAME:$USER_NAME" "$HOME_DIR/.local"
 fi
+
+# ============================================================================
+# atuin-ai client (`?` AI command generator; needs a self-hosted server)
+# ============================================================================
+install_atuin_ai() {
+    if run_user_shell 'export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"; command -v atuin-ai >/dev/null 2>&1'; then
+        echo "󰄵 atuin-ai already installed"
+    elif run_user_shell 'export PATH="$HOME/.cargo/bin:$PATH"; command -v cargo >/dev/null 2>&1'; then
+        echo "󰌶 Installing atuin-ai client (cargo build; takes a few minutes)..."
+        # CARGO_PROFILE_RELEASE_STRIP=false works around macOS 27 dyld
+        # rejecting stripped Rust dylibs (rust-lang/rust#157750).
+        if run_user_shell 'export PATH="$HOME/.cargo/bin:$PATH"; CARGO_PROFILE_RELEASE_STRIP=false cargo install --locked --git https://github.com/atuinsh/atuin-ai atuin-ai'; then
+            echo "  Note: the ? widget needs the self-hosted atuin-ai server"
+            echo "  running; see https://github.com/atuinsh/atuin-ai (self-hosting)"
+        else
+            echo "  atuin-ai install failed; the ? widget stays disabled"
+        fi
+    else
+        echo "  Skipping atuin-ai: cargo/rust not on PATH (install rustup, then rerun)"
+    fi
+
+    # Client config points at the local server. Machine-local: never
+    # overwrite an existing file.
+    local ai_dir="$HOME_DIR/.atuin"
+    local ai_config="$ai_dir/ai.toml"
+    if [ ! -f "$ai_config" ]; then
+        mkdir -p "$ai_dir"
+        cat >"$ai_config" <<'EOF'
+# atuin-ai client: endpoint of your self-hosted Atuin AI server.
+# Server setup: https://github.com/atuinsh/atuin-ai (self-hosting section)
+endpoint = "http://127.0.0.1:18081"
+EOF
+        if [ "$IS_LINUX" -eq 1 ]; then
+            chown "$USER_NAME:$USER_NAME" "$ai_dir" "$ai_config"
+        fi
+        echo "  Created $ai_config"
+    else
+        echo "󰄵 $ai_config already exists"
+    fi
+}
+
+install_atuin_ai
 
 # ============================================================================
 # Common dotfile symlinks

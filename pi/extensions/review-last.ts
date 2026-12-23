@@ -8,6 +8,10 @@ import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
 const exec = promisify(execFile);
 const gitOptions = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "core.splitIndex=false"];
 
+// Built-in tools that cannot modify the worktree. Any other tool (including
+// unknown extension tools) may write, so the first one arms the checkpoint.
+const READ_ONLY_TOOLS = new Set(["read", "find", "grep", "ls"]);
+
 type Workspace = { root: string; index: string; objects: string };
 
 export async function findWorkspace(cwd: string): Promise<Workspace | undefined> {
@@ -82,20 +86,31 @@ export default function reviewLast(pi: ExtensionAPI) {
 	const latest = join(directory, `${block}.patch`);
 	let pending: Checkpoint | undefined;
 	let ready: Checkpoint | undefined;
+	let captureArmed = false;
 	const clear = async () => {
 		await rm(latest, { force: true });
 		await pending?.dispose();
 		await ready?.dispose();
 		pending = ready = undefined;
+		captureArmed = false;
 	};
 
 	pi.on("session_start", clear);
 	pi.on("session_shutdown", clear);
 
+	// Keep prompt submission instant: only arm the checkpoint here. The actual
+	// worktree snapshot happens on the first tool call that may write files, so
+	// read-only turns never pay for it.
 	pi.on("before_agent_start", async (event, ctx) => {
 		if (event.messageType !== "user" || !ctx.hasUI) return;
 		await clear();
-		if (!ctx.isProjectTrusted()) return;
+		captureArmed = ctx.isProjectTrusted();
+	});
+
+	pi.on("tool_call", async (event, ctx) => {
+		if (!captureArmed || READ_ONLY_TOOLS.has(event.toolName)) return;
+		captureArmed = false;
+		if (pending) return;
 		const workspace = await findWorkspace(ctx.cwd);
 		if (!workspace) return;
 		try {

@@ -43,6 +43,7 @@ Primary areas:
 - `nvim/` - LazyVim-based Neovim config in Lua
 - `pi/` - Pi agent extensions, skills, themes, SYSTEM.md
 - `bin/note` - durable bullets → `~/Documents/org/notes.md`
+- `bin/nvim-serve` - resident headless nvim server; rex org popups attach via `--remote-ui` to skip the nvim boot (restart it after nvim config/plugin changes)
 - `rex/` - primary multiplexer configuration; `herdr/` remains optional legacy/reference config
 - `workflow/`, `bin/org-task` - portable Org task/session core; focused tests in `tests/test_org_task.py`
 - `ghostty/`, `atuin/`, `fastfetch/`, `yazi/`, `qutebrowser/` - tool-specific config

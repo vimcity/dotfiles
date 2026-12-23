@@ -89,18 +89,28 @@ test("Rex gets a pane-scoped settled patch, not subsequent workspace edits", asy
 
   await events.before_agent_start({ messageType: "user" }, ctx);
   await assert.rejects(readFile(patch), { code: "ENOENT" });
+  await events.tool_call({ toolName: "write" }, ctx);
   await file("review.txt", "end of agent run\n");
   await events.agent_settled({ aborted: false }, ctx);
   await file("review.txt", "user edit after the run\n");
   assert.match(await readFile(patch, "utf8"), /^\+end of agent run$/m);
   assert.doesNotMatch(await readFile(patch, "utf8"), /user edit after the run/);
 
+  // A turn without a mutating tool call captures nothing, so no patch appears.
   await events.before_agent_start({ messageType: "user" }, ctx);
   await assert.rejects(readFile(patch), { code: "ENOENT" });
   await events.agent_settled({ aborted: false }, ctx);
   await assert.rejects(readFile(patch), { code: "ENOENT" });
 
+  // Read-only tool calls never arm the checkpoint, even when files change.
   await events.before_agent_start({ messageType: "user" }, ctx);
+  await events.tool_call({ toolName: "read" }, ctx);
+  await file("review.txt", "changed without a capture\n");
+  await events.agent_settled({ aborted: false }, ctx);
+  await assert.rejects(readFile(patch), { code: "ENOENT" });
+
+  await events.before_agent_start({ messageType: "user" }, ctx);
+  await events.tool_call({ toolName: "bash" }, ctx);
   await file("review.txt", "another run\n");
   await events.agent_settled({ aborted: false }, ctx);
   await events.session_shutdown();

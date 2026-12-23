@@ -2,14 +2,14 @@
 name = "Slack Warm"
 
 [colors]
-primary = "#1264A3"
-accent = "#007A5A"
-warning = "#ECB22E"
-error = "#E01E5A"
+primary = "#8caaee"
+accent = "#a6d189"
+warning = "#ef9f76"
+error = "#e78284"
 
-background = "#F5F1EA"
-surface = "#EDE8DF"
-surface_dark = "#E3DDD2"
+background = "#DCD5C9"
+surface = "#DCD5C9"
+surface_dark = "#DCD5C9"
 
 text = "#3A3742"
 text_muted = "#6B6672"

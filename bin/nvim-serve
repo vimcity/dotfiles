@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# Resident headless nvim server for fast rex popups.
+#
+# Popups attach their UI to the server with --remote-ui, skipping the ~700ms
+# nvim+plugin boot. The server is started on demand and self-heals: if the
+# socket is dead or stale, a fresh server is spawned.
+#
+# Usage:
+#   nvim-serve start|stop|restart|status
+#   nvim-serve ui <lua-source>   run Lua on the server, then attach a UI
+#   nvim-serve open <file>       open a file on the server, then attach a UI
+#
+# After editing nvim config or plugins, run: nvim-serve restart
+set -euo pipefail
+
+export ORG_PATH="${ORG_PATH:-$HOME/Documents/org}"
+serve_dir="${NVIM_SERVE_DIR:-$HOME/.cache/nvim-serve}"
+sock="$serve_dir/default.sock"
+pidfile="$serve_dir/server.pid"
+errfile="$serve_dir/last-error.log"
+
+server_alive() {
+    # </dev/null: an nvim CLI call with a TTY stdin stalls ~1s in terminal
+    # feature detection; helper calls never need the terminal.
+    [[ -S "$sock" ]] && nvim --server "$sock" --remote-expr '1' </dev/null >/dev/null 2>&1
+}
+
+# True when $1 is a live nvim process. Guards the pidfile: after a reboot or
+# PID reuse, kill must not land on an unrelated process.
+is_nvim_pid() {
+    local comm
+    comm="$(ps -p "$1" -o comm= 2>/dev/null)" || return 1
+    [[ "$comm" == *nvim* ]]
+}
+
+start_server() {
+    mkdir -p "$serve_dir"
+    rm -f "$sock"
+    # Detach into a new session so a closing rex popup terminal (SIGHUP to its
+    # process group) can't take the server down; nvim installs its own SIGHUP
+    # handler, so nohup alone is not enough.
+    # -I -S: skip site init and env leakage. os/sys are frozen builtins, so
+    # the setsid wrapper still works and starts measurably faster.
+    NVIM_SERVE=1 NVIM_NO_DASHBOARD=1 ORG_PATH="$ORG_PATH" \
+        python3 -I -S -c '
+import os, sys
+os.setsid()
+os.execvpe("nvim", ["nvim", "--headless", "--listen", sys.argv[1]], os.environ)
+' "$sock" </dev/null >"$serve_dir/server.log" 2>&1 &
+    local srv_pid=$!
+    echo "$srv_pid" >"$pidfile" 2>/dev/null || true
+    disown 2>/dev/null || true
+    local i
+    for ((i = 0; i < 200; i++)); do
+        if server_alive; then
+            return 0
+        fi
+        # Fail fast when the spawned process died (e.g. unwritable serve dir)
+        # instead of burning the full wait before the caller falls back.
+        if ! kill -0 "$srv_pid" 2>/dev/null; then
+            echo "nvim-serve: server process died during startup" >&2
+            return 1
+        fi
+        # The socket usually lands in the first few polls; back off only once
+        # it has had a real chance to appear. ~10s total budget.
+        ((i > 3)) && sleep 0.05
+    done
+    echo "nvim-serve: server failed to start; see $serve_dir/server.log" >&2
+    return 1
+}
+
+ensure_server() {
+    if server_alive; then
+        return 0
+    fi
+    start_server
+}
+
+stop_server() {
+    local pid i
+    pid="$(cat "$pidfile" 2>/dev/null || true)"
+    # Graceful first: SIGTERM drops nvim outright, so qa! must precede it or it
+    # is unreachable and config-side cleanup never runs.
+    nvim --server "$sock" --remote-expr 'qa!' </dev/null >/dev/null 2>&1 || true
+    if [[ -n "$pid" ]] && is_nvim_pid "$pid"; then
+        kill "$pid" 2>/dev/null || true
+        for ((i = 0; i < 20; i++)); do
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.05
+        done
+        kill -9 "$pid" 2>/dev/null || true
+    fi
+    rm -f "$sock" "$pidfile"
+}
+
+show_usage() {
+    # Leading comment block, so usage can't drift as the header grows.
+    sed -n '2,${/^[^#]/q; p}' "$0"
+}
+
+# Run Lua source on the server, then attach this terminal's UI to it.
+# Exits nonzero (without attaching) when no server can be reached, so the
+# caller can fall back to its own direct nvim launch.
+ui() {
+    local lua_src="$1" tmp block_file
+    ensure_server || return 1
+
+    # macOS mktemp requires the X's at the end of the template (no suffix).
+    tmp="$(mktemp "${TMPDIR:-/tmp}/nvim-serve-XXXXXX")"
+    trap 'rm -f "$tmp" "$tmp.block"' RETURN
+
+    if [[ -n "${REX_BLOCK:-}" ]]; then
+        # The block travels by file, never as a Lua literal. printf is a
+        # builtin, so this costs no fork; bytes are exact; and the popup path
+        # no longer depends on python3 being on PATH.
+        block_file="$tmp.block"
+        printf '%s' "$REX_BLOCK" >"$block_file"
+        printf 'local b = io.open([[%s]], "rb")\nif b then vim.env.REX_BLOCK = b:read("*a") b:close() end\nrequire("config.pane_navigation").setup()\n' \
+            "$block_file" >"$tmp"
+    fi
+    printf '%s\n' "$lua_src" >>"$tmp"
+
+    # Use remote-expr + dofile instead of remote-send: remote-send types keys,
+    # so a server left in insert mode by a previous popup would paste the
+    # command into a buffer as text. dofile is mode-independent.
+    # The closure wrapper keeps --remote-expr from failing when the chunk's
+    # return value isn't serializable (table/function/userdata).
+    # [[...]] long brackets survive spaces and quotes in $TMPDIR.
+    local expr="luaeval(\"(function() dofile([[$tmp]]) end)()\")"
+    if ! nvim --server "$sock" --remote-expr "$expr" </dev/null >"$errfile" 2>&1; then
+        # Previously discarded: a Lua error was indistinguishable from
+        # "server unreachable", so you got the slow fallback with no trace.
+        [[ -z "${NVIM_SERVE_DEBUG:-}" ]] || sed 's/^/nvim-serve: /' "$errfile" >&2
+        return 1
+    fi
+
+    # Non-exec so a dead server mid-attach falls through to the caller's fallback.
+    nvim --server "$sock" --remote-ui
+}
+
+open_file() {
+    local file="$1"
+    ensure_server || return 1
+    # --remote opens the file in the existing instance; mode-independent.
+    nvim --server "$sock" --remote "$file" </dev/null >/dev/null 2>&1 || return 1
+    nvim --server "$sock" --remote-ui
+}
+
+case "${1:-}" in
+start)
+    ensure_server
+    echo "nvim-serve: running at $sock"
+    ;;
+stop)
+    stop_server
+    ;;
+restart)
+    stop_server
+    start_server
+    ;;
+status)
+    if server_alive; then
+        echo "running: $sock (pid $(cat "$pidfile" 2>/dev/null || echo '?'))"
+    else
+        echo "not running"
+        exit 1
+    fi
+    ;;
+ui)
+    [[ $# -ge 2 ]] || {
+        echo "usage: nvim-serve ui <lua-source>" >&2
+        exit 2
+    }
+    ui "$2"
+    ;;
+open)
+    [[ $# -ge 2 ]] || {
+        echo "usage: nvim-serve open <file>" >&2
+        exit 2
+    }
+    open_file "$2"
+    ;;
+*)
+    show_usage
+    exit 2
+    ;;
+esac
+
