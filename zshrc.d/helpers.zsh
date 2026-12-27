@@ -36,26 +36,21 @@ alias vimz="nvim ~/.zshrc"
 alias vimal="nvim $HOME/dotfiles/zshrc.d/helpers.zsh"
 alias cur='cursor-agent'
 alias vim=nvim
-export EDITOR="${EDITOR:-/opt/homebrew/bin/nvim}"
 export VISUAL="${VISUAL:-$EDITOR}"
-alias view='nvim -R'
+# alias view='nvim -R'
 alias nvclear="rm -rf ~/.cache/nvim ~/.local/share/nvim && echo '✓ Neovim caches cleared'"
-alias nvrebuild="nvclear && nvim -c 'Lazy! sync' -c 'TSUpdate' -c 'qa' && echo '✓ Neovim rebuilt'"
-alias nvclean="nvim --clean"  # Start with factory defaults (no plugins)
+# alias nvrebuild="nvclear && nvim -c 'Lazy! sync' -c 'TSUpdate' -c 'qa' && echo '✓ Neovim rebuilt'"
+# alias nvclean="nvim --clean"  # Start with factory defaults (no plugins)
 alias sdf="source ~/.zshrc"
-alias asdf="source ~/.zshrc | head -10"
-zshprof() {
-  ZSHRC_PROFILE=1 command time zsh -ic 'exit' 2>&1 | head -25
-}
-export TLDR_AUTO_UPDATE_DISABLED=1
+# alias asdf="source ~/.zshrc | head -10"
+export TLDR_AUTO_UPDATE_DISABLED=0
 if [ -f "$HOME/.lazygit-local.yml" ]; then
   export LG_CONFIG_FILE="$HOME/dotfiles/lazygit-config.yml,$HOME/.lazygit-local.yml"
 else
   export LG_CONFIG_FILE="$HOME/dotfiles/lazygit-config.yml"
 fi
 alias pipr="pip install -r requirements.txt"
-alias vnvinit="python -m venv venv"
-alias vnva="source venv/bin/activate"
+# TODO: analyze all the zsh stuff to prompt me to remove alises that would better serve to be typed in the terminal and then accesed via atuin's search that way I dont lose sight on what is it that Im really running, and you can use your best judgement on what stuff I should know and what not 
 alias python=python3
 _cached_tool_init zoxide zoxide init zsh
 if command -v wt >/dev/null 2>&1; then

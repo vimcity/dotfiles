@@ -17,7 +17,7 @@
       "maxRetryDelayMs": 15000
     }
   },
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "packages": [
     "npm:pi-subagents",
     "npm:pi-web-access"
@@ -35,9 +35,9 @@
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6-luna",
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.91.0",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0",
-    "{\"source\":\"npm:@narumitw/pi-goal\",\"scope\":\"user\"}": "0.56.0"
+    "{\"source\":\"npm:@narumitw/pi-goal\",\"scope\":\"user\"}": "0.58.4"
   },
   "notices": {
     "cacheMisses": true,

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Block commits that contain secrets. Enable once per clone:
+#   git config core.hooksPath githooks
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "warning: gitleaks not found, skipping secret scan (brew install gitleaks)"
+    exit 0
+fi
+
+if ! gitleaks git --staged --redact --no-banner; then
+    echo ""
+    echo "commit blocked: gitleaks found potential secrets in staged changes."
+    echo "Remove the secret, or bypass once with: git commit --no-verify"
+    exit 1
+fi

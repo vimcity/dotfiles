@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "description": "Intentional packages for Mac, Ubuntu server, Arch workstation, and rootless Andromarchy ARM tablet.",
+  "defaults": {
+    "darwin": ["base", "development"],
+    "ubuntu": ["base", "development", "ubuntu-server"],
+    "arch": ["base", "development"],
+    "arch-android": ["base"]
+  },
+  "profiles": {
+    "base": [
+      "shell",
+      "cli",
+      "navigation",
+      "terminal"
+    ],
+    "development": [
+      "editor",
+      "python",
+      "node-runtime",
+      "go-runtime"
+    ],
+    "media": [
+      "media-player",
+      "media-download",
+      "media-preview"
+    ],
+    "ubuntu-server": [
+      "server-transfer"
+    ]
+  },
+  "packages": {
+    "shell": {
+      "purpose": "Interactive shell",
+      "common": [
+        "zsh"
+      ],
+      "platforms": {}
+    },
+    "cli": {
+      "purpose": "Git, HTTP, JSON, file inspection, archive handling",
+      "common": [
+        "git",
+        "curl",
+        "wget",
+        "jq",
+        "file"
+      ],
+      "platforms": {
+        "darwin": [
+          "sevenzip",
+          "gitleaks"
+        ],
+        "ubuntu": [
+          "7zip",
+          "ca-certificates",
+          "gitleaks"
+        ],
+        "arch": [
+          "7zip",
+          "gitleaks"
+        ],
+        "arch-android": [
+          "7zip"
+        ]
+      }
+    },
+    "navigation": {
+      "purpose": "Search, fuzzy selection, history, directory navigation",
+      "common": [
+        "ripgrep",
+        "fzf",
+        "bat",
+        "zoxide"
+      ],
+      "platforms": {
+        "darwin": [
+          "fd",
+          "eza",
+          "atuin"
+        ],
+        "ubuntu": [
+          "fd-find"
+        ],
+        "arch": [
+          "fd",
+          "eza",
+          "atuin"
+        ],
+        "arch-android": [
+          "fd",
+          "eza",
+          "atuin"
+        ]
+      }
+    },
+    "terminal": {
+      "purpose": "Terminal dashboard and Git UI",
+      "common": [
+        "btop",
+        "git-delta"
+      ],
+      "platforms": {
+        "darwin": [
+          "yazi",
+          "lazygit"
+        ],
+        "arch": [
+          "yazi",
+          "lazygit"
+        ],
+        "arch-android": [
+          "yazi",
+          "lazygit"
+        ]
+      }
+    },
+    "editor": {
+      "purpose": "Neovim and native build tools for selected editor plugins",
+      "common": [
+        "cmake",
+        "shellcheck"
+      ],
+      "platforms": {
+        "darwin": [
+          "ninja",
+          "neovim"
+        ],
+        "ubuntu": [
+          "build-essential",
+          "ninja-build"
+        ],
+        "arch": [
+          "base-devel",
+          "ninja",
+          "neovim"
+        ],
+        "arch-android": [
+          "ninja",
+          "neovim"
+        ]
+      }
+    },
+    "python": {
+      "purpose": "Python runtime and isolated tool environments",
+      "common": [],
+      "platforms": {
+        "darwin": [
+          "python@3.14"
+        ],
+        "ubuntu": [
+          "python3",
+          "python3-venv",
+          "pipx"
+        ],
+        "arch": [
+          "python",
+          "python-pipx"
+        ],
+        "arch-android": [
+          "python",
+          "python-pipx"
+        ]
+      }
+    },
+    "node-runtime": {
+      "purpose": "Install Node versions through Mise, not OS package-manager Node",
+      "mise": {
+        "node": "lts"
+      },
+      "common": [],
+      "platforms": {}
+    },
+    "go-runtime": {
+      "purpose": "Go toolchain for CLI development",
+      "common": [],
+      "platforms": {
+        "darwin": [
+          "go"
+        ],
+        "ubuntu": [
+          "golang-go"
+        ],
+        "arch": [
+          "go"
+        ],
+        "arch-android": [
+          "go"
+        ]
+      }
+    },
+    "media-player": {
+      "purpose": "Local audio/video playback",
+      "common": [
+        "mpv"
+      ],
+      "platforms": {}
+    },
+    "media-download": {
+      "purpose": "Download media for tools that explicitly invoke yt-dlp",
+      "common": [
+        "yt-dlp"
+      ],
+      "platforms": {}
+    },
+    "media-preview": {
+      "purpose": "Image previews in terminal workflows",
+      "common": [
+        "chafa"
+      ],
+      "platforms": {}
+    },
+    "server-transfer": {
+      "purpose": "Large verified transfers used by the homelab shell helpers",
+      "common": [
+        "rsync"
+      ],
+      "platforms": {}
+    }
+  },
+  "notes": [
+    "The Mac Homebrew inventory has 280 formulas; this manifest lists intentional direct tools, not transitive dependencies.",
+    "No AUR, third-party tap, service, daemon, desktop app, or full-system upgrade is installed by this manifest.",
+    "Node versions are managed by Mise. OS-packaged nodejs/npm are deliberately excluded.",
+    "The Android profile means Arch Linux ARM inside Andromarchy's app sandbox, not Android host packages. It must be invoked from inside that rootfs.",
+    "Only install base packages on the tablet initially; add development/media profiles after verifying each app fits the device workflow.",
+    "The Ubuntu server profile is optional and is not permission to modify the live homelab server."
+  ],
+  "upstream": {
+    "ubuntu": {
+      "base": [
+        "lazygit"
+      ],
+      "development": [
+        "neovim"
+      ],
+      "ubuntu-server": [
+        "rex"
+      ]
+    }
+  }
+}

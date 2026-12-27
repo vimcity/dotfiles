@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Plan or explicitly apply the portable package profiles in packages.json."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "packages.json"
+
+
+class PackagePlanError(Exception):
+    pass
+
+
+def detect_platform() -> str:
+    if platform.system() == "Darwin":
+        return "darwin"
+    if platform.system() != "Linux":
+        raise PackagePlanError(f"Unsupported operating system: {platform.system()}")
+
+    release_path = Path("/etc/os-release")
+    if not release_path.is_file():
+        raise PackagePlanError("Cannot identify Linux distribution: /etc/os-release is missing")
+    release = {}
+    for line in release_path.read_text().splitlines():
+        if "=" in line and not line.startswith("#"):
+            key, value = line.split("=", 1)
+            release[key] = value.strip().strip('"\'')
+
+    if Path("/opt/lotfix/android-compat.so").is_file():
+        return "arch-android"
+    if release.get("ID") in {"ubuntu", "debian"}:
+        return "ubuntu"
+    if release.get("ID") in {"arch", "archarm"} or release.get("ID_LIKE", "").find("arch") >= 0:
+        return "arch"
+    raise PackagePlanError(f"Unsupported Linux distribution: {release.get('PRETTY_NAME', 'unknown')}")
+
+
+def expand(manifest: dict, profiles: list[str], target: str) -> tuple[list[str], list[str]]:
+    categories: list[str] = []
+    for profile in profiles:
+        if profile not in manifest["profiles"]:
+            raise PackagePlanError(f"Unknown profile {profile!r}; choose from: {', '.join(manifest['profiles'])}")
+        for category in manifest["profiles"][profile]:
+            if category not in categories:
+                categories.append(category)
+
+    packages: list[str] = []
+    missing: list[str] = []
+    for category in categories:
+        entry = manifest["packages"][category]
+        platform_packages = entry.get("platforms", {}).get(target, [])
+        common_packages = entry.get("common", [])
+        if not platform_packages and not common_packages:
+            if "mise" in entry:
+                missing.append(f"{category}: runtime installer (Mise) not handled by OS package command")
+                continue
+            raise PackagePlanError(f"No package mapping for {category!r} on {target}")
+        for package in [*common_packages, *platform_packages]:
+            if package not in packages:
+                packages.append(package)
+    return packages, missing
+
+
+def command_for(target: str, packages: list[str]) -> list[str]:
+    if not packages:
+        return []
+    if target == "darwin":
+        manager = shutil.which("brew")
+        if not manager:
+            raise PackagePlanError("Homebrew is required on macOS")
+        return [manager, "install", *packages]
+    if target == "ubuntu":
+        prefix = [] if os.geteuid() == 0 else ["sudo"]
+        return [*prefix, "apt-get", "install", "--no-install-recommends", *packages]
+    if target in {"arch", "arch-android"}:
+        prefix = [] if os.geteuid() == 0 else ["sudo"]
+        return [*prefix, "pacman", "-S", "--needed", *packages]
+    raise PackagePlanError(f"No package manager for {target}")
+
+
+UPSTREAM_GITHUB = {"lazygit": "jesseduffield/lazygit", "neovim": "neovim/neovim"}
+REX_RELEASES = "https://blob.superlogical.com"
+
+
+def read_json(url: str) -> dict:
+    with urlopen(url, timeout=30) as response:
+        return json.load(response)
+
+
+def upstream_release(tool: str, arch: str) -> tuple[str, str, str]:
+    if tool == "rex":
+        release = read_json(f"{REX_RELEASES}/api/releases/rex/stable")
+        commit = release["commit"]
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            raise PackagePlanError("Invalid Rex release commit")
+        filename = f"rex-linux-{'amd64' if arch == 'x86_64' else arch}.tar.gz"
+        asset = next((a for a in release["artifacts"] if a["filename"] == filename), {})
+        return commit, f"{REX_RELEASES}/download/rex/stable/{commit}/{filename}", asset.get("sha256", "")
+
+    repo = UPSTREAM_GITHUB[tool]
+    release = read_json(f"https://api.github.com/repos/{repo}/releases/latest")
+    tag = release["tag_name"]
+    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag) or release["prerelease"]:
+        raise PackagePlanError(f"Unexpected stable {tool} release: {tag}")
+    filename = (f"nvim-linux-{arch}.tar.gz" if tool == "neovim"
+                else f"lazygit_{tag[1:]}_linux_{arch}.tar.gz")
+    asset = next((a for a in release["assets"] if a["name"] == filename), {})
+    digest = asset.get("digest") or ""
+    return tag, f"https://github.com/{repo}/releases/download/{tag}/{filename}", digest.removeprefix("sha256:")
+
+
+def linux_release_arch() -> str:
+    arch = {"aarch64": "arm64", "arm64": "arm64", "x86_64": "x86_64"}.get(platform.machine())
+    if arch is None:
+        raise PackagePlanError("Upstream installs require Linux x86-64 or ARM64")
+    return arch
+
+
+def install_upstream(tool: str, arch: str) -> None:
+    version, url, expected = upstream_release(tool, arch)
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise PackagePlanError(f"Missing SHA-256 for {tool}: {url}")
+    local = Path.home() / ".local"
+    bin_dir = local / "bin"
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    executable = "nvim" if tool == "neovim" else tool
+    with tempfile.TemporaryDirectory(dir=bin_dir) as tmp:
+        stage = Path(tmp)
+        archive = stage / "release.tar.gz"
+        digest = hashlib.sha256()
+        with urlopen(url, timeout=60) as response, archive.open("wb") as output:
+            for chunk in iter(lambda: response.read(1024 * 1024), b""):
+                digest.update(chunk)
+                output.write(chunk)
+        if digest.hexdigest() != expected:
+            raise PackagePlanError(f"SHA-256 mismatch for {tool}")
+        with tarfile.open(archive) as tar:
+            if tool == "neovim":
+                tar.extractall(stage, filter="data")
+            else:
+                member = tar.getmember(executable)
+                if not member.isfile():
+                    raise PackagePlanError(f"Not a regular executable in {tool} archive")
+                tar.extract(member, stage, filter="data")
+        binary = stage / executable
+        if tool == "neovim":
+            tree = stage / f"nvim-linux-{arch}"
+            releases = local / "opt"
+            releases.mkdir(parents=True, exist_ok=True)
+            installed = releases / f"neovim-{version}-{expected[:12]}"
+            if not (tree / "bin/nvim").is_file():
+                raise PackagePlanError("Neovim archive has no bin/nvim")
+            if not installed.exists():
+                tree.rename(installed)
+            binary.symlink_to(installed / "bin/nvim")
+        else:
+            binary.chmod(0o755)
+        binary.replace(bin_dir / executable)
+    print(f"Installed {tool} {version} in {bin_dir}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("plan", "apply"), nargs="?", default="plan")
+    parser.add_argument("profiles", nargs="*", metavar="PROFILE", help="defaults to the detected platform’s profiles")
+    parser.add_argument("--platform", choices=("darwin", "ubuntu", "arch", "arch-android"))
+    parser.add_argument("--yes", action="store_true", help="pass the package manager's noninteractive approval flag")
+    args = parser.parse_args()
+
+    try:
+        manifest = json.loads(MANIFEST.read_text())
+        target = args.platform or detect_platform()
+        profiles = args.profiles or manifest["defaults"][target]
+        packages, notes = expand(manifest, profiles, target)
+        upstream = list(dict.fromkeys(
+            tool for profile in profiles
+            for tool in manifest.get("upstream", {}).get(target, {}).get(profile, [])
+        ))
+        if args.action == "apply" and target != detect_platform():
+            raise PackagePlanError("Apply must target the running platform; use plan for other platforms")
+        if args.action == "apply" and upstream:
+            if os.geteuid() == 0:
+                raise PackagePlanError("Run as your login user, not with sudo; only apt uses sudo")
+            if not hasattr(tarfile, "data_filter"):
+                raise PackagePlanError("A Python with tarfile extraction filters is required")
+            arch = linux_release_arch()
+        command = command_for(target, packages)
+        if args.yes and command:
+            if target == "darwin":
+                raise PackagePlanError("Homebrew does not support --yes; inspect its plan and run apply without --yes")
+            command.append("--noconfirm" if target in {"arch", "arch-android"} else "-y")
+
+        print(f"Platform: {target}")
+        print(f"Profiles: {', '.join(profiles)}")
+        if packages:
+            print(f"Packages ({len(packages)}): {' '.join(packages)}")
+            print(f"Command: {shlex.join(command)}")
+        else:
+            print("No OS packages selected.")
+        if upstream:
+            print(f"Upstream stable releases to verify and install in ~/.local/bin: {', '.join(upstream)}")
+        for note in notes:
+            print(f"Note: {note}")
+        if args.action == "plan":
+            print("Plan only; nothing was installed. Use 'apply' to execute the package command.")
+            return 0
+        if command:
+            subprocess.run(command, check=True)
+        for tool in upstream:
+            install_upstream(tool, arch)
+        if "rex" in upstream:
+            print("Optional on systemd: ~/.local/bin/rex server install (as your login user)")
+        return 0
+    except (OSError, ValueError, KeyError, tarfile.TarError, PackagePlanError, subprocess.CalledProcessError) as error:
+        print(f"dotfiles-packages: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

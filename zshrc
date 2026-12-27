@@ -70,7 +70,7 @@ alias -- -='cd -'
 source ~/dotfiles/prompt-themes.zsh
 source ~/dotfiles/zshrc.d/prompt.zsh
 export PATH="$HOME/dotfiles/bin:$PATH"
-source "$HOME/dotfiles/zshrc.d/vi-ghostty.zsh"
+source "$HOME/dotfiles/zshrc.d/vi-mode.zsh"
 
 source "$HOME/dotfiles/zshrc.d/highlight.zsh"
 source "$HOME/dotfiles/zshrc.d/git-aliases.zsh"
@@ -79,10 +79,8 @@ source "$HOME/dotfiles/zshrc.d/helpers.zsh"
 source "$HOME/dotfiles/zshrc.d/atuin-ai.zsh"
 source "$HOME/dotfiles/zshrc.d/splash.zsh"
 source "$HOME/dotfiles/zshrc.d/org.zsh"
-source "$HOME/dotfiles/zshrc.d/secrets.zsh"
 export SPLASH_BASE_URL="${SPLASH_BASE_URL:-http://127.0.0.1:8001}"
 alias gsp="git stash pop"
-alias boo='ghostty +boo'
 alias cc='claude --dangerously-skip-permissions'
 alias pir='pi --resume'
 # bun

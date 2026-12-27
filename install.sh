@@ -1,10 +1,24 @@
 #!/bin/bash
 # Dotfiles installation script
-# Supports macOS and Debian/Ubuntu Linux (dev machines)
+# Automatic package setup, with opt-in legacy bootstrap.
 
 set -e
 
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
+case "${1:-}" in
+    --bootstrap)
+        shift
+        if [[ $# -ne 0 ]]; then
+            echo "Usage: $0 --bootstrap" >&2
+            exit 2
+        fi
+        ;;
+    *)
+        if [[ "${1:-}" == "--packages" ]]; then shift; fi
+        exec "$DOTFILES_DIR/bin/dotfiles-packages" "$@"
+        ;;
+esac
+
 OS="$(uname -s)"
 IS_MAC=0
 IS_LINUX=0
@@ -267,7 +281,7 @@ echo "󰔌 Creating symlinks..."
 mkdir -p "$HOME_DIR/.config"
 mkdir -p "$HOME_DIR/.config/lazygit"
 mkdir -p "$HOME_DIR/.config/btop/themes"
-mkdir -p "$HOME_DIR/.config/rex/scripts"
+mkdir -p "$HOME_DIR/.config/rex"
 mkdir -p "$HOME_DIR/.local/share/harness"
 mkdir -p "$HOME_DIR/.config/tailspin"
 mkdir -p "$HOME_DIR/.pi/agent"
@@ -297,10 +311,24 @@ link_dotfile() {
 
 link_dotfile "$DOTFILES_DIR/zshrc" "$HOME_DIR/.zshrc"
 link_dotfile "$DOTFILES_DIR/rex/init.lua" "$HOME_DIR/.config/rex/init.lua"
+link_dotfile "$DOTFILES_DIR/rex/work.lua" "$HOME_DIR/.config/rex/work.lua"
+mkdir -p "$HOME_DIR/.config/rex/modules"
+for module in "$DOTFILES_DIR"/rex/modules/*.lua; do
+    [ -f "$module" ] || continue
+    link_dotfile "$module" "$HOME_DIR/.config/rex/modules/$(basename "$module")"
+done
+mkdir -p "$HOME_DIR/.config/rex/themes"
+for theme in "$DOTFILES_DIR"/rex/themes/*.conf; do
+    [ -f "$theme" ] || continue
+    link_dotfile "$theme" "$HOME_DIR/.config/rex/themes/$(basename "$theme")"
+done
 link_dotfile "$DOTFILES_DIR/vimrc" "$HOME_DIR/.vimrc"
 link_dotfile "$DOTFILES_DIR/lazygit-config.yml" "$HOME_DIR/.config/lazygit/config.yml"
 link_dotfile "$DOTFILES_DIR/fdignore" "$HOME_DIR/.fdignore"
 link_dotfile "$DOTFILES_DIR/bin" "$HOME_DIR/.local/scripts"
+
+# Repo-local git hooks (gitleaks secret scan on commit)
+git -C "$DOTFILES_DIR" config core.hooksPath githooks
 link_dotfile "$DOTFILES_DIR/btop/themes/catppuccin-frappe.theme" "$HOME_DIR/.config/btop/themes/catppuccin-frappe.theme"
 
 # rex/init.lua dofiles this plugin, so a missing install breaks Rex startup.
@@ -390,7 +418,6 @@ fi
 # macOS-only symlinks
 # ============================================================================
 if [ "$IS_MAC" -eq 1 ]; then
-    link_dotfile "$DOTFILES_DIR/ghostty" "$HOME_DIR/.config/ghostty"
     link_dotfile "$DOTFILES_DIR/mpv" "$HOME_DIR/.config/mpv"
     link_dotfile "$DOTFILES_DIR/lazygit-config.yml" "$HOME_DIR/Library/Application Support/lazygit/config.yml"
     link_dotfile "$DOTFILES_DIR/opencode/themes" "$HOME_DIR/.config/opencode/themes"
@@ -412,7 +439,7 @@ if [ "$IS_MAC" -eq 1 ]; then
         fi
     done
 
-    # Keep Pi on the official Catppuccin Frappé theme.
+    # Keep Pi on the custom Catppuccin Frappé theme.
     if [ -f "$HOME_DIR/.pi/agent/settings.json" ]; then
         python3 -c "
 import json

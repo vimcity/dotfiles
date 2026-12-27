@@ -7,7 +7,7 @@ return {
         auto_enable = false,
         auto_enable_stdin = true,
         filetypes = { "log", "ansi" },
-        -- ansi.nvim cannot read Ghostty's palette reliably from a Neovim buffer.
+        -- ansi.nvim cannot read the terminal palette reliably from a Neovim buffer.
         -- Use the soft Catppuccin ANSI palette instead of its harsh modern fallback.
         theme = "catppuccin",
       })

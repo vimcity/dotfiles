@@ -24,7 +24,7 @@ local clipboard_yank_opts = { noremap = true, silent = true }
 vim.keymap.set("x", "y", '"+y', clipboard_yank_opts)
 vim.keymap.set("n", "Y", '"+Y', clipboard_yank_opts)
 -- Paste the last local yank, not the terminal clipboard. Reading register +
--- asks OSC 52 to query Ghostty and can block in nested terminals.
+-- asks OSC 52 to query the terminal and can block in nested terminals.
 vim.keymap.set("n", "p", '"0p', clipboard_yank_opts)
 vim.keymap.set("n", "P", '"0P', clipboard_yank_opts)
 vim.keymap.set("x", "p", '"0p', clipboard_yank_opts)

@@ -96,12 +96,3 @@ vim.api.nvim_create_autocmd("FileType", {
   pattern = { "typescript", "javascript", "typescriptreact", "javascriptreact", "java" },
   callback = function() vim.b.autoformat = false end,
 })
-
--- Ghostty config filetype detection
-vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
-  pattern = "*/ghostty/config",
-  callback = function()
-    vim.bo.filetype = "conf"
-    vim.opt_local.commentstring = "# %s"
-  end,
-})

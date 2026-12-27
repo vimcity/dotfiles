@@ -46,8 +46,7 @@ Primary areas:
 - `bin/nvim-serve` - resident headless nvim server; rex org popups attach via `--remote-ui` to skip the nvim boot (restart it after nvim config/plugin changes)
 - `rex/` - primary multiplexer configuration; `herdr/` remains optional legacy/reference config
 - `workflow/`, `bin/org-task` - portable Org task/session core; focused tests in `tests/test_org_task.py`
-- `ghostty/`, `atuin/`, `fastfetch/`, `yazi/`, `qutebrowser/` - tool-specific config
-- `opencode/themes/` - OpenCode TUI theme only
+- `atuin/`, `fastfetch/`, `yazi/`, `qutebrowser/` - tool-specific config
 
 ## Build, Lint, and Test Commands
 
@@ -58,7 +57,7 @@ There is no repo-wide build pipeline or CI command. Focused tests live under `te
 Run from repo root:
 
 ```bash
-./install.sh                         # full install/bootstrap on a real machine
+./install.sh                        # preview packages for the current platform
 bash -n install.sh                  # validate install script syntax
 zsh -n zshrc                        # validate zsh config syntax
 bash -n bin/note                    # shell script syntax
@@ -69,7 +68,7 @@ nvim -c "checkhealth"              # manual Neovim health check
 
 Notes:
 
-- `./install.sh` changes the local machine; do not run it unless the task explicitly needs installation behavior tested.
+- `./install.sh apply` and `./install.sh --bootstrap` change the local machine; do not run it unless the task explicitly needs installation behavior tested.
 - `nvim -c "checkhealth"` is a manual verification step after Neovim or plugin changes.
 
 ### Single-File / Targeted Checks
@@ -160,6 +159,11 @@ Use them only when relevant to the file you touched and when available in the en
 - Neovim plugin modules generally use lowercase filenames like `colorscheme.lua`, `neotest.lua`, `project.lua`
 - Shell functions should be verb-oriented and readable at call sites
 
+## Cross-machine dependencies
+
+- When a change needs a package useful on another machine, update the installation path in the same change. Put shared OS packages in `packages.json` with the right platform/profile mappings; `install.sh` reads that manifest through `bin/dotfiles-packages`. Do not duplicate entries in the legacy package lists. Keep optional and OS-specific tools out of `base`.
+- For prerequisites outside the package manifest (such as a runtime manager or plugin bootstrap), wire them into `install.sh` only where appropriate, or document the explicit install step and why it is separate. Test the affected package plans without installing on the host.
+
 ## Error Handling
 
 - Shell: validate prerequisites before destructive operations; exit early on failure
@@ -186,5 +190,5 @@ Use them only when relevant to the file you touched and when available in the en
 ## Important Notes
 
 - This repo may contain local-environment assumptions; preserve them unless the task is explicitly portability-focused
-- `install.sh` is idempotent in intent, but still changes the host machine
+- `install.sh` defaults to a preview; `apply` and `--bootstrap` can change the host machine.
 - Repo guidance currently lives in `AGENTS.md`; `CLAUDE.md` just points back here

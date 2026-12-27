@@ -10,9 +10,12 @@
 //   DECISION_WORK_HOSTS       comma-separated git remote hosts that count as work repos
 //   PERSONAL=1                always use the local backend
 import { execFileSync } from "node:child_process";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import type { ClassifierAnswer, ClassifierQuestion, JsonObject } from "@earendil-works/pi-ai";
+import {
+	getClassifierApiProvider,
+	type ClassifierAnswer,
+	type ClassifierQuestion,
+	type JsonObject,
+} from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
@@ -24,24 +27,6 @@ const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
 const localModelId = () => process.env.DECISION_LOCAL_MODEL ?? "h2o-lightning-4b";
 const workModelId = () => process.env.DECISION_WORK_MODEL ?? "gpt-6-luna";
-
-// The lazy classifier wrappers live inside pi-ai but are not re-exported from
-// the entry point extensions resolve, so load them from the installed package.
-async function loadLazyApi(name: "openai-decisions" | "typesafe-system-one") {
-	const candidates = [
-		`@earendil-works/pi-ai/api/${name}.lazy.js`,
-		join(homedir(), ".pi/agent/npm/node_modules/@earendil-works/pi-ai/dist/api", `${name}.lazy.js`),
-	];
-	let lastError: unknown;
-	for (const candidate of candidates) {
-		try {
-			return await import(candidate);
-		} catch (error) {
-			lastError = error;
-		}
-	}
-	throw lastError;
-}
 
 function gitRemoteHosts(cwd: string): string[] {
 	let output = "";
@@ -112,28 +97,34 @@ function classifierModel(id: string, api: "typesafe-system-one" | "openai-decisi
 	};
 }
 
+function classifierApi(name: "openai-decisions" | "typesafe-system-one") {
+	const api = getClassifierApiProvider(name);
+	if (!api) throw new Error(`Decision router requires Pi's built-in ${name} classifier API. Update Pi.`);
+	return api;
+}
+
 export default async function decisionRouter(pi: ExtensionAPI): Promise<void> {
-	const typesafe = await loadLazyApi("typesafe-system-one");
+	const typesafe = classifierApi("typesafe-system-one");
 	pi.registerProvider(LOCAL_PROVIDER, {
 		name: "Local decision",
 		baseUrl: process.env.DECISION_LOCAL_URL ?? "http://localhost:8741/v1",
 		apiKey: "local",
 		authHeader: true,
 		api: "typesafe-system-one",
-		classifiers: { "typesafe-system-one": typesafe.typesafeSystemOneApi() },
+		classifiers: { "typesafe-system-one": typesafe },
 		models: [classifierModel(localModelId(), "typesafe-system-one")],
 	});
 
 	const workUrl = process.env.DECISION_WORK_URL;
 	if (workUrl) {
-		const decisions = await loadLazyApi("openai-decisions");
+		const decisions = classifierApi("openai-decisions");
 		pi.registerProvider(WORK_PROVIDER, {
 			name: "Work decision",
 			baseUrl: workUrl,
 			apiKey: process.env.DECISION_WORK_API_KEY_CMD ?? "local",
 			authHeader: true,
 			api: "openai-decisions",
-			classifiers: { "openai-decisions": decisions.openAIDecisionsApi() },
+			classifiers: { "openai-decisions": decisions },
 			models: [classifierModel(workModelId(), "openai-decisions")],
 		});
 	}
