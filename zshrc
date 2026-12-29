@@ -87,6 +87,3 @@ alias pir='pi --resume'
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 # zprof
-
-# Homelab media terminal shortcuts
-source "/Users/ritvik/homelab-config/scripts/media-aliases.zsh"
