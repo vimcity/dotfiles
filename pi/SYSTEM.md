@@ -27,4 +27,4 @@ Update it at meaningful milestones or at handoff, not after every tool call/conv
 - Default to the pi-subagents plugin: child Pi sessions return structured results here and cost less context.
 - Use a Rex pane/session instead when the task needs a live, persistent, or interactive terminal: TUI debugging, dev servers, long-running watchers, or when the user wants to watch or take over.
 - Route on "does this need a real terminal?", not on task size or importance.
-
+- fyi: if you need to use any of the system-one/deicsion kind of models for any tasks that might smoothen your processes in whatever capacity, know that its running here http://localhost:8741/v1 for you to potentially utilize if you think it could help with the problem youre solving, totally fine to not use this at all as well.
