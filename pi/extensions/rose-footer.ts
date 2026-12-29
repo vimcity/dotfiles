@@ -67,7 +67,8 @@ export default function (pi: ExtensionAPI) {
           const directory = ctx.cwd.split("/").filter(Boolean).pop() ?? "~";
           const branch = footerData.getGitBranch();
           const parts = [
-            theme.fg("accent", "󰧑") + theme.fg("text", ` ${sessionName}`),
+            theme.fg("accent", "󰧑") ,
+                            // + theme.fg("text", ` ${sessionName}`),
             ...Array.from(footerData.getExtensionStatuses().values(), (status) => theme.fg("accent", status)),
             theme.fg("thinkingText", `${modelLabel} ${thinkingLevel}`),
             // theme.fg("dim", `#${sessionId}`),
